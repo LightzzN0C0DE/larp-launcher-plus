@@ -119,7 +119,7 @@ export const en: Record<string, string> = {
   "cache.customDir": "Custom Pipeline Cache Folder (other SSD)",
 
   "updater.title": "Updates (GitHub · Codeberg)",
-  "updater.subtitle": "Downloads official UPDATE or FULL releases from gamingwithhomie/larp with SHA-256 verification, keeping data\\, cache\\, controls.ini and mods\\ intact.",
+  "updater.subtitle": "Downloads official UPDATE or FULL releases from larp (larpcity/larp) with SHA-256 verification, keeping data\\, cache\\, controls.ini and mods\\ intact.",
   "updater.checkNow": "Check Releases",
   "updater.installUpdate": "Update (UPDATE.zip)",
   "updater.installFull": "Full Reinstall (FULL.zip)",
@@ -127,6 +127,7 @@ export const en: Record<string, string> = {
   "updater.sourceOfficial": "Official (larpcity)",
   "updater.sourcePlus": "Plus (with fixes)",
   "updater.officialHint": "Official larp builds, straight from larpcity/larp.",
+  "updater.plusNone": "No Plus build published for your channel yet. Showing the official releases.",
   "updater.plusHint": "Official + our fixes not in the official build yet, built by GitHub Actions in the public fork LightzzN0C0DE/larp-1 (public source, hashes and attestation). Goes over the official build of the same version: install the official FULL first.",
   "launcher.title": "Launcher",
   "launcher.subtitle": "Updates for LARP Launcher Plus itself, only from its own GitHub releases, SHA-256 checked.",

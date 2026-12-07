@@ -65,11 +65,18 @@ export function UpdaterPage({
   }, [config.updateChannel, hardware]);
 
   const plus = config.larpSource === "plus";
-  const matchingReleases = useMemo(() => {
-    return releases.filter(
-      (r) => (r.source === "plus") === plus && r.assets.some((a) => a.channel === effectiveChannel)
+  const forSource = (wantPlus: boolean) =>
+    releases.filter(
+      (r) => (r.source === "plus") === wantPlus && r.assets.some((a) => a.channel === effectiveChannel)
     );
-  }, [releases, effectiveChannel, plus]);
+  // No Plus build published yet for this channel: show the official ones
+  // (with a note) instead of an empty list.
+  const plusEmpty = plus && releases.length > 0 && forSource(true).length === 0;
+  const matchingReleases = useMemo(
+    () => (plus && !plusEmpty ? forSource(true) : forSource(false)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [releases, effectiveChannel, plus, plusEmpty]
+  );
 
   const isInstalling =
     updateProgress !== null &&
@@ -252,6 +259,11 @@ export function UpdaterPage({
 
       {/* Releases list */}
       <div className="space-y-3">
+        {plusEmpty && (
+          <p className="rounded-lg border border-[#E5A93D]/30 bg-[#E5A93D]/10 px-3 py-2 text-[12.5px] text-[#E5A93D]">
+            {t("updater.plusNone")}
+          </p>
+        )}
         {matchingReleases.length === 0 && !checking && (
           <SectionCard title="Nenhuma release listada">
             <p className="text-xs text-[#9A9AA4]">
