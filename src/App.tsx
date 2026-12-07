@@ -28,6 +28,7 @@ import { SavesPage } from "./pages/SavesPage";
 import { CachePage } from "./pages/CachePage";
 import { UpdaterPage } from "./pages/UpdaterPage";
 import { DiagnosticsPage } from "./pages/DiagnosticsPage";
+import { KnownCrashModal } from "./components/KnownCrashModal";
 
 const INITIAL_STATUS: ProcessStatus = {
   running: false,
@@ -67,6 +68,8 @@ export function App() {
   const [processStatus, setProcessStatus] = useState<ProcessStatus>(INITIAL_STATUS);
   const [logs, setLogs] = useState<LogLineEvent[]>([]);
   const [lastCrash, setLastCrash] = useState<CrashDiagnosis | null>(null);
+  // Big notice for a crash with a known cause; closing it keeps the banner.
+  const [knownCrash, setKnownCrash] = useState<CrashDiagnosis | null>(null);
   // True after a run that ended in a crash: the app opens Diagnostics and
   // suggests sending the log report.
   const [crashed, setCrashed] = useState(false);
@@ -209,6 +212,7 @@ export function App() {
       const u3 = await listen<CrashDiagnosis>("larp-crash-diagnosis", (ev) => {
         if (!active) return;
         setLastCrash(ev.payload);
+        if (ev.payload.known) setKnownCrash(ev.payload);
         setCrashed(true);
         setPage("diagnostics");
         notify("error", `LARP encerrou com erro (${ev.payload.hexCode}). Veja o diagnóstico.`);
@@ -367,6 +371,17 @@ export function App() {
       await handleApplyRecommended();
     } else if (action === "open_updater") {
       setPage("updater");
+    } else if (action === "disable_frame_gen") {
+      if (nativeSettings) {
+        const next = { ...nativeSettings, frameGeneration: "off" };
+        try {
+          await api.saveNativeSettings(next);
+          setNativeSettings(next);
+          notify("ok", "Geração de quadros desligada. Vale na próxima vez que você abrir o jogo.");
+        } catch (e) {
+          notify("error", String(e));
+        }
+      }
     } else if (action === "open_settings") {
       setPage("settings");
     } else if (action === "open_cache") {
@@ -632,6 +647,14 @@ Pré-compilar agora? O larp compila os pipelines e fecha sozinho; ` +
             )}
           </div>
         </main>
+
+        {knownCrash && (
+          <KnownCrashModal
+            crash={knownCrash}
+            onAction={handleHealthAction}
+            onClose={() => setKnownCrash(null)}
+          />
+        )}
 
         <ToastStack
           toasts={toasts}

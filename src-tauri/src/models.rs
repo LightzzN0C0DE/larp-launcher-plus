@@ -535,6 +535,9 @@ pub struct CrashDiagnosis {
     pub fixes: Vec<String>,
     pub suggested_action: Option<String>,
     pub crash_excerpt: Option<String>,
+    /// A crash whose cause we know: the launcher shows it as a big notice.
+    #[serde(default)]
+    pub known: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

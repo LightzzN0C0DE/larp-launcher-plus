@@ -599,7 +599,12 @@ pub fn launch_larp(app: &AppHandle, state: &AppState, preload_only: bool) -> Res
             Ok(status) => status.code().unwrap_or(-1),
             Err(_) => -1,
         };
-        let diagnosis = diagnose_exit(exit_code, &title_data_clone, &log_path_clone);
+        let total_ram_mb = {
+            let mut sys = sysinfo::System::new();
+            sys.refresh_memory();
+            sys.total_memory() / (1024 * 1024)
+        };
+        let diagnosis = diagnose_exit(exit_code, &title_data_clone, &log_path_clone, total_ram_mb);
         // Arm (GPU crash) or clear (clean exit) the next session's GPU diagnostics.
         if is_gpu_crash(exit_code) {
             let _ = fs::write(gpu_diag_marker(), exit_code.to_string());

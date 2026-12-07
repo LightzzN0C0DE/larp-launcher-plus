@@ -232,6 +232,8 @@ export interface CrashDiagnosis {
   fixes: string[];
   suggestedAction: string | null;
   crashExcerpt: string | null;
+  /** Cause already known: shown as a big notice. */
+  known?: boolean;
 }
 
 export interface ProcessStatus {
