@@ -36,6 +36,10 @@ pub struct LauncherConfig {
     pub larp_source: String,
     /// Check for a new launcher release at start and install it (verified).
     pub launcher_auto_update: bool,
+    /// After a GPU crash (device removed/hung/reset), turn on larp's
+    /// device-removed data (LARP_D3D12_DRED) until a session ends cleanly,
+    /// so the next report names the faulting command. Off in normal play.
+    pub auto_gpu_diag: bool,
     pub console_profile: String, // "series-x" | "series-s"
     pub input_preset: String,    // "auto" | "kbm" | "xbox" | "playstation"
     pub skip_intro_arg: bool,    // passes `-- -skipToIIS`
@@ -63,6 +67,7 @@ impl Default for LauncherConfig {
             update_channel: "auto".to_owned(),
             larp_source: "official".to_owned(),
             launcher_auto_update: true,
+            auto_gpu_diag: true,
             console_profile: "series-x".to_owned(),
             input_preset: "auto".to_owned(),
             skip_intro_arg: true,

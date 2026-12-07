@@ -69,6 +69,8 @@ Na aba **Diagnóstico & Logs** há o cartão **Enviar relatório de log**. Nada 
 3. marque a caixa de consentimento;
 4. clique em **Enviar**.
 
+Depois de um crash de GPU (device removed/hung), o launcher liga sozinho o diagnóstico de GPU do larp (`LARP_D3D12_DRED`) nas sessões seguintes, até uma terminar sem crash. Assim o próximo relatório já mostra o comando que travou a placa. Em jogo normal ele fica desligado e não custa FPS. Dá para desligar em **Diagnóstico**.
+
 Você recebe um ID curto (ex.: `LR-7K3Q9XPA`) para colar no Discord.
 
 **O que vai:** o final do `play.log` e do `crashes.log` do larp, as versões do larp e do launcher, GPU, VRAM, driver, RAM, versão do Windows, as opções do launcher que estavam ligadas (perfil, flags de diagnóstico; sem caminhos e sem valores de variáveis personalizadas), o texto que você escrever e, se você preencher, o seu nick do Discord (para a gente saber de quem é o log e te responder).

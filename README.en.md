@@ -69,6 +69,8 @@ The **Diagnostics & Logs** tab has a **Send a log report** card. Nothing is sent
 3. tick the consent box;
 4. click **Send**.
 
+After a GPU crash (device removed/hung), the launcher turns on larp's GPU diagnostics (`LARP_D3D12_DRED`) for the next sessions, until one ends without a crash, so the next report names the command that hung the card. In normal play it stays off and costs no FPS. It can be turned off in **Diagnostics**.
+
 You then get a short ID, such as `LR-7K3Q9XPA`, to paste on Discord.
 
 **What is sent:** the end of larp's `play.log` and `crashes.log`, the larp and launcher versions, GPU, VRAM, driver, RAM, Windows version, the launcher options that were on (profile, diagnostic flags; no paths and no custom variable values), any note you write and, if you fill it in, your Discord name (so we know whose log it is and can reply).

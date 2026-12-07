@@ -309,6 +309,12 @@ export function DiagnosticsPage({
         >
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <ToggleRow
+              label={t("diag.autoGpuDiag")}
+              hint={t("diag.autoGpuDiagHint")}
+              checked={config.autoGpuDiag}
+              onChange={(v) => onUpdateConfig({ ...config, autoGpuDiag: v })}
+            />
+            <ToggleRow
               label="D3D12 DRED Breadcrumbs"
               badge="LARP_D3D12_DRED=1"
               hint="Registra o comando exato e endereço de falha em Device Removed."

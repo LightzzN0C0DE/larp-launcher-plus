@@ -148,6 +148,8 @@ export const en: Record<string, string> = {
   "diag.loadDiskLog": "Reload play.log from disk",
   "diag.clearView": "Clear view",
   "diag.nvProfileTitle": "NVIDIA Shader Heap (0x001ABC0F)",
+  "diag.autoGpuDiag": "Automatic GPU diagnostics",
+  "diag.autoGpuDiagHint": "After a GPU crash, turns DRED on by itself until a session ends without a crash. Off in normal play (no FPS cost).",
   "diag.bisectTitle": "Crash Bisect & Investigation Mode",
   "diag.crashDetected": "Post-Crash Diagnosis",
   "dash.noBuild": "no build",

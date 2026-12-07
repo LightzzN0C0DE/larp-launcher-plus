@@ -413,7 +413,8 @@ pub fn launch_larp(app: &AppHandle, state: &AppState, preload_only: bool) -> Res
 
     // Bisect / Diagnostics options
     let b = &cfg.bisect_options;
-    if b.d3d12_dred {
+    // Automatic GPU diagnostics: armed by a GPU crash, cleared by a clean exit.
+    if b.d3d12_dred || (cfg.auto_gpu_diag && gpu_diag_marker().is_file()) {
         cmd.env("LARP_D3D12_DRED", "1");
     }
     if b.d3d12_debug {
@@ -599,6 +600,12 @@ pub fn launch_larp(app: &AppHandle, state: &AppState, preload_only: bool) -> Res
             Err(_) => -1,
         };
         let diagnosis = diagnose_exit(exit_code, &title_data_clone, &log_path_clone);
+        // Arm (GPU crash) or clear (clean exit) the next session's GPU diagnostics.
+        if is_gpu_crash(exit_code) {
+            let _ = fs::write(gpu_diag_marker(), exit_code.to_string());
+        } else if exit_code == 0 {
+            let _ = fs::remove_file(gpu_diag_marker());
+        }
 
         let snap = {
             let mut rt = runtime_arc.lock().unwrap();
@@ -626,6 +633,16 @@ pub fn launch_larp(app: &AppHandle, state: &AppState, preload_only: bool) -> Res
     }
 
     Ok(status_snapshot)
+}
+
+/// DXGI device removed / hung / reset: the crashes DRED explains.
+fn is_gpu_crash(code: i32) -> bool {
+    matches!(code as u32, 0x887A_0005 | 0x887A_0006 | 0x887A_0007)
+}
+
+/// Present while the next session should run with device-removed data.
+pub fn gpu_diag_marker() -> PathBuf {
+    crate::config::config_file_path().with_file_name("gpu-diag-next")
 }
 
 /// Terminates the active `larp.exe` process cleanly via `taskkill`.

@@ -152,7 +152,7 @@ pub fn diagnose_exit(
                 "NVIDIA: aplique o NVIDIA Shader Heap (1024 MiB para 8–10 GB VRAM ou 2048 MiB para 12 GB+) no botão de correção rápida.".into(),
                 "GPUs 8–12 GB: use o perfil Series S e defina stream_budget = 2500 MB (ou 2000 MB em 8 GB).".into(),
                 "AMD: use o canal AMD (amd-test) na aba Atualizações e limpe o cache se atualizou o driver.".into(),
-                "Para investigar a causa exata, ative LARP_D3D12_DRED=1 na aba Diagnóstico e gere o zip-logs.".into(),
+                "Na próxima vez que você jogar, o launcher liga sozinho o diagnóstico de GPU (DRED). Se o crash repetir, envie o relatório de log: ele vai mostrar o comando exato que travou a placa.".into(),
             ],
             suggested_action: Some("fix_nv_profile".into()),
             crash_excerpt: crash_excerpt.or(play_tail),
@@ -165,7 +165,7 @@ pub fn diagnose_exit(
             title_key: "crash.device_hung".into(),
             cause: "DXGI_ERROR_DEVICE_HUNG (driver de vídeo travou em um comando da GPU).".into(),
             fixes: vec![
-                "Ative LARP_D3D12_DRED=1 na aba Diagnóstico para capturar o comando exato no play.log.".into(),
+                "Na próxima vez que você jogar, o launcher liga sozinho o diagnóstico de GPU (DRED). Se o crash repetir, envie o relatório de log: ele vai mostrar o comando exato que travou a placa.".into(),
                 "Em AMD, confirme que está usando o canal AMD com LARP_NO_LIVE_QUADS e LARP_HEAP_FIRST_LANE ativos.".into(),
                 "Gere um pacote de logs via 'Gerar ZIP de Logs' para reportar o erro.".into(),
             ],

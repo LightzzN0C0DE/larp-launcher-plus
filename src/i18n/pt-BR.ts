@@ -148,6 +148,8 @@ export const ptBR: Record<string, string> = {
   "diag.loadDiskLog": "Recarregar play.log do disco",
   "diag.clearView": "Limpar visualização",
   "diag.nvProfileTitle": "NVIDIA Shader Heap (0x001ABC0F)",
+  "diag.autoGpuDiag": "Diagnóstico de GPU automático",
+  "diag.autoGpuDiagHint": "Depois de um crash de GPU, liga o DRED sozinho até uma sessão terminar sem crash. Em jogo normal fica desligado (sem custo de FPS).",
   "diag.bisectTitle": "Modo Bisect / Investigação de Crashes",
   "diag.crashDetected": "Diagnóstico Pós-Crash Detectado",
   "dash.noBuild": "sem build",

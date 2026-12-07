@@ -95,6 +95,7 @@ export interface LauncherConfig {
   updateChannel: "auto" | "nvidia" | "amd";
   larpSource: "official" | "plus";
   launcherAutoUpdate: boolean;
+  autoGpuDiag: boolean;
   consoleProfile: "series-x" | "series-s";
   inputPreset: "auto" | "kbm" | "xbox" | "playstation";
   skipIntroArg: boolean;
