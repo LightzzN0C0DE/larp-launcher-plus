@@ -216,7 +216,8 @@ pub fn read_build_info(larp_dir: &Path) -> BuildInfo {
 
     if info.version.is_empty() && info.larp_exe_exists {
         info.version = "local".to_owned();
-        info.channel = "nvidia".to_owned();
+        // Self-built larp without BUILD.txt: the channel is not known.
+        info.channel = "unknown".to_owned();
     }
 
     info

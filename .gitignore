@@ -34,3 +34,4 @@ worker/.wrangler/
 
 # Local secret handoff (never commit)
 .webhook.txt
+src-tauri/target-test/

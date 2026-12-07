@@ -256,8 +256,8 @@ export function SettingsPage({
                 value={draftNative.menuDisplayMode}
                 onChange={(v) => setN("menuDisplayMode", v)}
                 options={[
+                  { value: "windowed", label: "Padrão: Modo Janela (Windowed)" },
                   { value: "borderless", label: "Tela Cheia sem Bordas (Borderless)" },
-                  { value: "windowed", label: "Modo Janela (Windowed)" },
                 ]}
               />
               <SelectField

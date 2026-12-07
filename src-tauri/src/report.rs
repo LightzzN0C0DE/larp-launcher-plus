@@ -190,7 +190,28 @@ fn launcher_settings_json(cfg: &LauncherConfig) -> String {
     serde_json::to_string(&v).unwrap_or_default()
 }
 
+/// larp's log uses ANSI colour codes (`ESC[2m` ...); they are noise in a report.
+fn strip_ansi(text: &str) -> String {
+    match Regex::new(r"\x1b\[[0-9;?]*[A-Za-z]") {
+        Ok(re) => re.replace_all(text, "").into_owned(),
+        Err(_) => text.to_owned(),
+    }
+}
+
+/// The title's own crash uploader prints its parameters, file names and a
+/// third-party upload URL with a key into larp's stdout. None of that is ours to
+/// forward: those lines are dropped, and any other URL is cut to its host.
+fn drop_title_crash_upload(text: &str) -> String {
+    let url = Regex::new(r"(?i)\b(https?)://([^/\s'`]+)[^\s'`]*").expect("static regex");
+    text.lines()
+        .filter(|l| !l.contains("BacktraceBreakpad") && !l.to_ascii_lowercase().contains("minidump"))
+        .map(|l| url.replace_all(l, "$1://$2/<path removed>").into_owned())
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
 fn tail(text: &str, max_lines: usize, max_chars: usize) -> String {
+    let text = drop_title_crash_upload(&strip_ansi(text));
     let lines: Vec<&str> = text.lines().collect();
     let start = lines.len().saturating_sub(max_lines);
     let mut out = lines[start..].join("\n");
@@ -305,6 +326,26 @@ mod tests {
         assert!(!out.contains("192.168.0.12"), "{out}");
         assert!(out.contains("32.0.15.6094"), "{out}");
         assert!(out.contains("C:\\Users\\<user>"), "{out}");
+    }
+
+    #[test]
+    fn strips_ansi_colours() {
+        let t = "\x1b[2m2026-12-07T12:28:39Z\x1b[0m \x1b[32m INFO\x1b[0m msg";
+        assert_eq!(tail(t, 10, 1000), "2026-12-07T12:28:39Z  INFO msg");
+    }
+
+    #[test]
+    fn drops_title_crash_uploader_lines_and_cuts_urls() {
+        let t = "a INFO title: BacktraceBreakpad:x:488:parameter `xbox.id`, value: `01`\n\
+                 b Added file 'upload_file_minidump' (T:\\x.dmp)\n\
+                 c see https://example.com/some/secret/key123 now\n\
+                 d keep me";
+        let out = tail(t, 10, 10_000);
+        assert!(!out.contains("BacktraceBreakpad"));
+        assert!(!out.contains("minidump"));
+        assert!(!out.contains("key123"));
+        assert!(out.contains("https://example.com/<path removed>"));
+        assert!(out.contains("d keep me"));
     }
 
     #[test]

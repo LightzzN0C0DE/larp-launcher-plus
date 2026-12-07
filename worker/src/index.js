@@ -100,7 +100,11 @@ function validate(b) {
   if (!b || typeof b !== "object" || b.schema !== SCHEMA) return null;
   const s = (v, max) => (typeof v === "string" ? scrub(v).slice(0, max) : "");
   const n = (v) => (Number.isFinite(v) ? Math.trunc(v) : null);
-  const log = s(b.log_excerpt, MAX_LOG_CHARS);
+  // Drop the title's own crash-uploader lines (third-party URL, key, device ids).
+  const log = s(b.log_excerpt, MAX_LOG_CHARS)
+    .split("\n")
+    .filter((l) => !/BacktraceBreakpad|minidump/i.test(l))
+    .join("\n");
   if (!log && !s(b.note, 10)) return null;
   return {
     schema: SCHEMA,

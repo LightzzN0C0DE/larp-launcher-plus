@@ -179,7 +179,8 @@ pub fn read_native_settings(title_data_dir: &Path) -> NativeLarpSettings {
     s.menu_ds_triggers = get_m("ds_triggers", "auto");
     s.menu_mfg_unlocker = get_m("mfg_unlocker", "0");
     s.menu_fg_backend = get_m("fg_backend", "ngx");
-    s.menu_display_mode = get_m("display_mode", "borderless");
+    // larp default when the key is absent is "windowed" (first value in larp-hle settings/extra.rs).
+    s.menu_display_mode = get_m("display_mode", "windowed");
     s.menu_stretch = get_m("stretch", "0");
     s.menu_perf_overlay = get_m("perf_overlay", "0");
     s.menu_panel_corner = get_m("panel_corner", "top-left");

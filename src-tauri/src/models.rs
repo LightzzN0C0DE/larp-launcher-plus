@@ -348,7 +348,7 @@ impl Default for NativeLarpSettings {
             menu_ds_triggers: "auto".to_owned(),
             menu_mfg_unlocker: "0".to_owned(),
             menu_fg_backend: "ngx".to_owned(),
-            menu_display_mode: "borderless".to_owned(),
+            menu_display_mode: "windowed".to_owned(),
             menu_stretch: "0".to_owned(),
             menu_perf_overlay: "0".to_owned(),
             menu_panel_corner: "top-left".to_owned(),
