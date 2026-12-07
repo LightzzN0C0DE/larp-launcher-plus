@@ -55,7 +55,7 @@ jobs:
 
       - name: Worker tests
         working-directory: worker
-        run: node --test test/
+        run: node --test test/worker.test.js
 
       - name: Build Tauri standalone executable
         run: npx tauri build --no-bundle

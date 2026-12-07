@@ -102,7 +102,7 @@ npx tauri dev
 $env:LARP_REPORT_ENDPOINT = "https://larp-report.<account>.workers.dev"   # optional
 npx tauri build --no-bundle      # src-tauri\target\release\larp-launcher-plus.exe
 cargo test --manifest-path src-tauri/Cargo.toml
-node --test worker/test/
+node --test worker/test/worker.test.js
 ```
 
 ## License and credits
