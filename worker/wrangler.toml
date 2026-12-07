@@ -10,15 +10,17 @@ simple = { limit = 3, period = 60 }
 
 # Where reports are kept. Create it first: `npx wrangler r2 bucket create larp-reports`
 # Add a lifecycle rule in the dashboard (R2 > larp-reports > Settings) to delete after 30 days.
-[[r2_buckets]]
-binding = "REPORTS"
-bucket_name = "larp-reports"
+# R2 needs to be enabled in the dashboard first (it asks for a payment method,
+# 10 GB free). Then uncomment:
+# [[r2_buckets]]
+# binding = "REPORTS"
+# bucket_name = "larp-reports"
 
 # Optional global daily cap. Create with `npx wrangler kv namespace create DAILY`
 # and paste the id below, then uncomment.
-# [[kv_namespaces]]
-# binding = "DAILY"
-# id = "<paste id>"
+[[kv_namespaces]]
+binding = "DAILY"
+id = "10da574530fc4d099456cb311834dfb4"
 
 [vars]
 DAILY_CAP = "500"

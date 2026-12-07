@@ -120,7 +120,8 @@ function validate(b) {
     last_exit_code: n(b.last_exit_code),
     crash_summary: s(b.crash_summary, 2_000),
     crash_log_excerpt: s(b.crash_log_excerpt, 20_000),
-    note: s(b.note, MAX_NOTE_CHARS),
+    // Links typed by the player are defanged so nobody clicks them by accident.
+    note: defang(s(b.note, MAX_NOTE_CHARS)),
     log_excerpt: log,
   };
 }
@@ -133,6 +134,10 @@ function scrub(t) {
     .replace(/\bS-1-5-21-[0-9-]+\b/g, "<sid>")
     .replace(/\b(?:DESKTOP|LAPTOP)-[A-Z0-9]{5,}\b/gi, "<pc>")
     .replace(/https:\/\/(?:\w+\.)?discord(?:app)?\.com\/api\/webhooks\/\S+/gi, "<webhook>");
+}
+
+function defang(t) {
+  return t.replace(/\bhttp(s?):\/\//gi, "hxxp$1://").replace(/\bwww\./gi, "www[.]");
 }
 
 function newId() {
