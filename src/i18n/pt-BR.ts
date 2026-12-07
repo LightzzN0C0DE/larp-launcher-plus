@@ -132,7 +132,7 @@ export const ptBR: Record<string, string> = {
   "report.title": "Enviar relatório de log (opcional)",
   "report.subtitle": "Ajude a achar bugs: mande o log do larp para os mantenedores e cole o ID no Discord.",
   "report.privacyTitle": "O que sai do seu PC, e só se você clicar em Enviar",
-  "report.privacy1": "Vai: o final do play.log e do crashes.log do larp, versões do larp e do launcher, GPU, VRAM, driver, RAM e versão do Windows.",
+  "report.privacy1": "Vai: o final do play.log e do crashes.log do larp, versões do larp e do launcher, GPU, VRAM, driver, RAM, versão do Windows e as opções do launcher que estavam ligadas (sem caminhos).",
   "report.privacy2": "Nunca vai: arquivos do jogo, dumps, minidumps, saves, prints, seu nome de usuário, nome do PC, IP ou valores de variáveis de ambiente (são trocados por <user>, <pc> etc. antes da prévia).",
   "report.privacy3": "Destino: um Cloudflare Worker de código aberto (pasta worker/ do repositório). Quem lê: só os mantenedores do launcher, num bucket R2 privado e/ou canal privado do Discord. O IP não é guardado.",
   "report.privacy4": "Você vê abaixo exatamente o JSON que será enviado, byte a byte.",

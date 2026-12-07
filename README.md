@@ -53,7 +53,7 @@ Na aba **Diagnóstico & Logs** há o cartão **Enviar relatório de log**. Nada 
 
 Você recebe um ID curto (ex.: `LR-7K3Q9XPA`) para colar no Discord.
 
-**O que vai:** o final do `play.log` e do `crashes.log` do larp, as versões do larp e do launcher, GPU, VRAM, driver, RAM, versão do Windows e o texto que você escrever.
+**O que vai:** o final do `play.log` e do `crashes.log` do larp, as versões do larp e do launcher, GPU, VRAM, driver, RAM, versão do Windows, as opções do launcher que estavam ligadas (perfil, flags de diagnóstico; sem caminhos e sem valores de variáveis personalizadas) e o texto que você escrever.
 
 **O que nunca vai:** arquivos do jogo, dumps, minidumps, saves, prints, nome de usuário, nome do PC, IP e valores de variáveis de ambiente. Caminhos como `C:\Users\Fulano\...` viram `C:\Users\<user>\...`, e as pastas do jogo e do larp viram `<game-dir>` e `<larp-dir>`. O jogo tem um envio próprio de minidumps para um serviço de terceiros. O launcher não mexe nisso.
 

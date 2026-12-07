@@ -132,7 +132,7 @@ export const en: Record<string, string> = {
   "report.title": "Send a log report (optional)",
   "report.subtitle": "Help find bugs: send larp's log to the maintainers and paste the ID on Discord.",
   "report.privacyTitle": "What leaves your PC, and only if you click Send",
-  "report.privacy1": "Sent: the end of larp's play.log and crashes.log, larp and launcher versions, GPU, VRAM, driver, RAM and Windows version.",
+  "report.privacy1": "Sent: the end of larp's play.log and crashes.log, larp and launcher versions, GPU, VRAM, driver, RAM, Windows version and the launcher options that were on (no paths).",
   "report.privacy2": "Never sent: game files, dumps, minidumps, saves, screenshots, your user name, PC name, IP or environment variable values (they are replaced by <user>, <pc> etc. before the preview).",
   "report.privacy3": "Destination: an open-source Cloudflare Worker (worker/ folder in the repository). Readers: only the launcher maintainers, in a private R2 bucket and/or a private Discord channel. Your IP is not stored.",
   "report.privacy4": "Below you see exactly the JSON that will be sent, byte for byte.",

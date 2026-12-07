@@ -53,6 +53,9 @@ pub struct ReportPayload {
     pub crash_summary: String,
     pub crash_log_excerpt: String,
     pub note: String,
+    /// Launcher options in effect (profile, env/bisect/AMD toggles). No paths survive the scrub.
+    #[serde(default)]
+    pub launcher_settings: String,
     pub log_excerpt: String,
 }
 
@@ -121,6 +124,7 @@ pub fn prepare_report(
         crash_summary: scrubber.scrub(&crash_summary),
         crash_log_excerpt: scrubber.scrub(&crash_log_excerpt),
         note: scrubber.scrub(&note),
+        launcher_settings: scrubber.scrub(&launcher_settings_json(cfg)),
         log_excerpt: scrubber.scrub(&log_excerpt),
     };
     let json = serde_json::to_string_pretty(&payload)?;
@@ -144,6 +148,7 @@ pub async fn send_report(cfg: &LauncherConfig, reviewed_json: &str) -> Result<Re
     payload.log_excerpt = s.scrub(&payload.log_excerpt);
     payload.crash_log_excerpt = s.scrub(&payload.crash_log_excerpt);
     payload.note = s.scrub(&payload.note);
+    payload.launcher_settings = s.scrub(&payload.launcher_settings);
 
     let client = reqwest::Client::builder()
         .user_agent(concat!("larp-launcher-plus/", env!("CARGO_PKG_VERSION")))
@@ -167,6 +172,22 @@ pub async fn send_report(cfg: &LauncherConfig, reviewed_json: &str) -> Result<Re
         .context("resposta sem id")?
         .to_owned();
     Ok(ReportSent { id })
+}
+
+fn launcher_settings_json(cfg: &LauncherConfig) -> String {
+    let v = serde_json::json!({
+        "console_profile": cfg.console_profile,
+        "input_preset": cfg.input_preset,
+        "update_channel": cfg.update_channel,
+        "skip_intro_arg": cfg.skip_intro_arg,
+        "light_mode_while_playing": cfg.light_mode_while_playing,
+        "env_options": cfg.env_options,
+        "bisect_options": cfg.bisect_options,
+        "amd_options": cfg.amd_options,
+        // Only the names of custom variables, never their values.
+        "custom_env_keys": cfg.custom_env.keys().collect::<Vec<_>>(),
+    });
+    serde_json::to_string(&v).unwrap_or_default()
 }
 
 fn tail(text: &str, max_lines: usize, max_chars: usize) -> String {

@@ -122,6 +122,7 @@ function validate(b) {
     crash_log_excerpt: s(b.crash_log_excerpt, 20_000),
     // Links typed by the player are defanged so nobody clicks them by accident.
     note: defang(s(b.note, MAX_NOTE_CHARS)),
+    launcher_settings: s(b.launcher_settings, 8_000),
     log_excerpt: log,
   };
 }
@@ -137,7 +138,11 @@ function scrub(t) {
 }
 
 function defang(t) {
-  return t.replace(/\bhttp(s?):\/\//gi, "hxxp$1://").replace(/\bwww\./gi, "www[.]");
+  return t
+    .replace(/\bhttp(s?):\/\//gi, "hxxp$1://")
+    .replace(/\bwww\./gi, "www[.]")
+    .replace(/@(everyone|here)\b/gi, "(at)$1")
+    .replace(/<@[!&]?\d+>/g, "(mention)");
 }
 
 function newId() {
