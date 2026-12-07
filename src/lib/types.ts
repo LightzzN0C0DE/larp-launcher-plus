@@ -15,12 +15,12 @@ export interface EnvOptions {
   skipIntroBink: boolean;
   skipBink: string;
   darkTitle: string;
+  noTearing: boolean;
   hdr: boolean;
   hdrMaxNits: number | null;
   hdrPaperWhite: number | null;
   fgHudless: boolean;
   fgPaceMade: boolean;
-  keepGameTaa: boolean;
   reflexSleep: boolean;
   mfgUnlockerDll: string;
   streamlineDir: string;
@@ -28,7 +28,8 @@ export interface EnvOptions {
   dlssLog: boolean;
   mouseCamera: string;
   mouseCameraSens: string;
-  mapMouse: boolean;
+  mapMouse: string;
+  mapWheelInvert: boolean;
   dsHaptics: string;
   hapticsGainDb: string;
   dsLightbar: string;
@@ -39,6 +40,7 @@ export interface EnvOptions {
   keepDrawnPipelines: boolean;
   pipelineWaitMs: number | null;
   keptMipsMb: number | null;
+  descriptorStripes: string;
   audioLock: boolean;
   textureAtCache: boolean;
   copyMemo: boolean;

@@ -1,5 +1,24 @@
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use std::collections::BTreeMap;
+
+/// Accepts both legacy boolean `mapMouse` (`true` -> `"on"`, `false` -> `"0"`)
+/// and v1.2.3 string values (`"on"` | `"wheel"` | `"0"`).
+fn deserialize_map_mouse<'de, D>(deserializer: D) -> Result<String, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum BoolOrString {
+        Bool(bool),
+        Str(String),
+    }
+    match BoolOrString::deserialize(deserializer)? {
+        BoolOrString::Bool(true) => Ok("on".to_owned()),
+        BoolOrString::Bool(false) => Ok("0".to_owned()),
+        BoolOrString::Str(s) => Ok(s),
+    }
+}
 
 /// Persistent launcher configuration (stored in %LOCALAPPDATA%\larp-launcher\config.json
 /// or beside the executable in portable mode).
@@ -64,12 +83,12 @@ pub struct EnvOptions {
     pub skip_intro_bink: bool,   // LARP_SKIP_INTRO=1
     pub skip_bink: String,       // "0" | "1" | "all"
     pub dark_title: String,      // "auto" | "1" | "0"
+    pub no_tearing: bool,        // LARP_NO_TEARING=1 (v1.2.3, #1397)
     pub hdr: bool,               // LARP_HDR=1
     pub hdr_max_nits: Option<u32>,
     pub hdr_paper_white: Option<u32>,
     pub fg_hudless: bool,        // default true; false => LARP_FG_HUDLESS=0
     pub fg_pace_made: bool,      // default true; false => LARP_FG_PACE_MADE=0
-    pub keep_game_taa: bool,     // LARP_KEEP_GAME_TAA=1
     pub reflex_sleep: bool,      // default true; false => LARP_REFLEX_SLEEP=0
     pub mfg_unlocker_dll: String,
     pub streamline_dir: String,
@@ -79,7 +98,9 @@ pub struct EnvOptions {
     // Input / DualSense / SDL env-only
     pub mouse_camera: String,       // "direct" | "stick"
     pub mouse_camera_sens: String,  // default "" (0.0015)
-    pub map_mouse: bool,            // default true
+    #[serde(deserialize_with = "deserialize_map_mouse")]
+    pub map_mouse: String,          // "on" | "wheel" | "0" (v1.2.3, #1580)
+    pub map_wheel_invert: bool,     // LARP_MAP_WHEEL_INVERT=1
     pub ds_haptics: String,         // "auto" | "1" | "0"
     pub haptics_gain_db: String,    // default "8.0"
     pub ds_lightbar: String,        // "" (dynamic) | "off" | "red" | "amber" | "magenta" | "white" | "#RRGGBB"
@@ -92,6 +113,7 @@ pub struct EnvOptions {
     pub keep_drawn_pipelines: bool,     // default true; false => LARP_KEEP_DRAWN_PIPELINES=0
     pub pipeline_wait_ms: Option<u32>,  // e.g. 8
     pub kept_mips_mb: Option<u32>,      // e.g. 512
+    pub descriptor_stripes: String,     // "0" | "1" | "2" (v1.2.3, #1064)
     pub audio_lock: bool,               // LARP_AUDIO_LOCK=1
     pub texture_at_cache: bool,         // LARP_TEXTURE_AT_CACHE=1 (v1.2.0)
     pub copy_memo: bool,                // LARP_COPY_MEMO=1 (v1.2.0)
@@ -120,12 +142,12 @@ impl Default for EnvOptions {
             skip_intro_bink: false,
             skip_bink: "0".to_owned(),
             dark_title: "auto".to_owned(),
+            no_tearing: false,
             hdr: false,
             hdr_max_nits: None,
             hdr_paper_white: None,
             fg_hudless: true,
             fg_pace_made: true,
-            keep_game_taa: false,
             reflex_sleep: true,
             mfg_unlocker_dll: String::new(),
             streamline_dir: String::new(),
@@ -133,7 +155,8 @@ impl Default for EnvOptions {
             dlss_log: false,
             mouse_camera: "direct".to_owned(),
             mouse_camera_sens: String::new(),
-            map_mouse: true,
+            map_mouse: "on".to_owned(),
+            map_wheel_invert: false,
             ds_haptics: "auto".to_owned(),
             haptics_gain_db: "8.0".to_owned(),
             ds_lightbar: String::new(),
@@ -144,6 +167,7 @@ impl Default for EnvOptions {
             keep_drawn_pipelines: true,
             pipeline_wait_ms: None,
             kept_mips_mb: None,
+            descriptor_stripes: "0".to_owned(),
             audio_lock: false,
             texture_at_cache: false,
             copy_memo: false,
@@ -374,6 +398,7 @@ impl Default for ControlsConfig {
             ("cover", "Q"),
             ("crouch", "CTRL"),
             ("look_behind", "C"),
+            ("focus", "CAPSLOCK"),
             ("view", "V"),
             ("menu", "ESC"),
             ("pause", "P"),
@@ -646,4 +671,32 @@ pub struct LogLineEvent {
     pub line: String,
     pub level: String, // "info" | "warn" | "error" | "system"
     pub timestamp: String,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn deserializes_legacy_v101_config_without_reset() {
+        let old_json = r#"{
+            "uiLanguage": "pt-BR",
+            "envOptions": {
+                "mapMouse": true,
+                "keepGameTaa": false
+            }
+        }"#;
+        let cfg: LauncherConfig = serde_json::from_str(old_json).unwrap();
+        assert_eq!(cfg.env_options.map_mouse, "on");
+        assert!(!cfg.env_options.no_tearing);
+        assert_eq!(cfg.env_options.descriptor_stripes, "0");
+
+        let off_json = r#"{ "envOptions": { "mapMouse": false } }"#;
+        let cfg_off: LauncherConfig = serde_json::from_str(off_json).unwrap();
+        assert_eq!(cfg_off.env_options.map_mouse, "0");
+
+        let wheel_json = r#"{ "envOptions": { "mapMouse": "wheel" } }"#;
+        let cfg_wheel: LauncherConfig = serde_json::from_str(wheel_json).unwrap();
+        assert_eq!(cfg_wheel.env_options.map_mouse, "wheel");
+    }
 }

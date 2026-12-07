@@ -214,6 +214,17 @@ pub fn evaluate_health(cfg: &LauncherConfig, hw: &HardwareInfo) -> HealthReport 
         });
     }
 
+    // 6b. SDL3.dll + PlayStation HID conflict (#1704)
+    if larp_dir.join("bin").join("SDL3.dll").is_file() && cfg.input_preset == "playstation" {
+        items.push(HealthCheckItem {
+            id: "sdl3_dualsense".into(),
+            status: "warn".into(),
+            title_key: "health.sdl3_dualsense".into(),
+            detail: "bin\\SDL3.dll detectado com perfil PlayStation: o SDL assume o DualSense e desativa os gatilhos adaptativos e a barra de luz (HID nativo). Remova ou renomeie bin\\SDL3.dll se jogar apenas com controle PlayStation.".into(),
+            action: None,
+        });
+    }
+
     // 7. Pagefile / RAM warning on <= 24 GB systems with tiny swap
     if hw.total_ram_mb > 0 && hw.total_ram_mb <= 24576 && hw.pagefile_total_mb < 8192 {
         items.push(HealthCheckItem {

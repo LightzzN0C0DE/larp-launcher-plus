@@ -59,6 +59,7 @@ export const en: Record<string, string> = {
   "health.vram_preset": "VRAM Alignment",
   "health.multi_gpu": "Laptop / Multi-GPU",
   "health.controller_conflict": "Controller Conflicts",
+  "health.sdl3_dualsense": "SDL3.dll + DualSense Conflict",
   "health.pagefile": "Windows Pagefile",
   "health.defender": "Windows Defender Exclusion",
 
@@ -78,7 +79,7 @@ export const en: Record<string, string> = {
   "controls.subtitle": "Configure input mode, on-screen prompts, native DualSense (USB/BT), and full controls.ini keybinds.",
   "controls.capturePrompt": "Press any key or mouse button... (ESC cancels)",
   "controls.presetModern": "Modern PC Profile",
-  "controls.presetClassic": "Classic PC Profile (GTA V)",
+  "controls.presetClassic": "Classic PC Profile",
   "controls.dualsenseSection": "DualSense / DualShock 4 (Native HID)",
   "controls.mouseSection": "Mouse, Camera & Driving",
   "controls.bindingsSection": "Keybinds (controls.ini)",

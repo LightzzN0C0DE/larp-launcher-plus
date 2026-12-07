@@ -59,6 +59,7 @@ export const ptBR: Record<string, string> = {
   "health.vram_preset": "Alinhamento de VRAM",
   "health.multi_gpu": "Notebook / Multi-GPU",
   "health.controller_conflict": "Conflito de Controles",
+  "health.sdl3_dualsense": "Conflito SDL3.dll + DualSense",
   "health.pagefile": "Memória Virtual (Pagefile)",
   "health.defender": "Exclusão Windows Defender",
 
@@ -78,7 +79,7 @@ export const ptBR: Record<string, string> = {
   "controls.subtitle": "Configure modo de entrada, prompts na tela, DualSense nativo (USB/BT) e mapeamento completo do controls.ini.",
   "controls.capturePrompt": "Pressione uma tecla ou botão do mouse... (ESC cancela)",
   "controls.presetModern": "Perfil Modern PC",
-  "controls.presetClassic": "Perfil Classic PC (GTA V)",
+  "controls.presetClassic": "Perfil Classic PC",
   "controls.dualsenseSection": "DualSense / DualShock 4 (HID Nativo)",
   "controls.mouseSection": "Mouse, Câmera & Condução",
   "controls.bindingsSection": "Teclas & Atalhos (controls.ini)",

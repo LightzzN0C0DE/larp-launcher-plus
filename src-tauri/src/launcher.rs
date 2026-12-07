@@ -234,6 +234,9 @@ pub fn launch_larp(app: &AppHandle, state: &AppState, preload_only: bool) -> Res
     if env.dark_title != "auto" && !env.dark_title.is_empty() {
         cmd.env("LARP_DARK_TITLE", &env.dark_title);
     }
+    if env.no_tearing {
+        cmd.env("LARP_NO_TEARING", "1");
+    }
     if env.hdr {
         cmd.env("LARP_HDR", "1");
         if let Some(nits) = env.hdr_max_nits {
@@ -248,9 +251,6 @@ pub fn launch_larp(app: &AppHandle, state: &AppState, preload_only: bool) -> Res
     }
     if !env.fg_pace_made {
         cmd.env("LARP_FG_PACE_MADE", "0");
-    }
-    if env.keep_game_taa {
-        cmd.env("LARP_KEEP_GAME_TAA", "1");
     }
     if !env.reflex_sleep {
         cmd.env("LARP_REFLEX_SLEEP", "0");
@@ -277,8 +277,17 @@ pub fn launch_larp(app: &AppHandle, state: &AppState, preload_only: bool) -> Res
     if !env.mouse_camera_sens.trim().is_empty() {
         cmd.env("LARP_MOUSE_CAMERA_SENS", env.mouse_camera_sens.trim());
     }
-    if !env.map_mouse {
-        cmd.env("LARP_MAP_MOUSE", "0");
+    match env.map_mouse.as_str() {
+        "0" => {
+            cmd.env("LARP_MAP_MOUSE", "0");
+        }
+        "wheel" => {
+            cmd.env("LARP_MAP_MOUSE", "wheel");
+        }
+        _ => {}
+    }
+    if env.map_wheel_invert {
+        cmd.env("LARP_MAP_WHEEL_INVERT", "1");
     }
     if env.ds_haptics == "0" || env.ds_haptics == "1" {
         cmd.env("LARP_DS_HAPTICS", &env.ds_haptics);
@@ -311,6 +320,9 @@ pub fn launch_larp(app: &AppHandle, state: &AppState, preload_only: bool) -> Res
     }
     if let Some(mb) = env.kept_mips_mb {
         cmd.env("LARP_KEPT_MIPS_MB", mb.to_string());
+    }
+    if env.descriptor_stripes == "1" || env.descriptor_stripes == "2" {
+        cmd.env("LARP_DESCRIPTOR_STRIPES", &env.descriptor_stripes);
     }
     if env.audio_lock {
         cmd.env("LARP_AUDIO_LOCK", "1");

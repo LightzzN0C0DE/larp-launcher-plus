@@ -473,11 +473,11 @@ export function SettingsPage({
                 onChange={(v) => setN("menuStretch", v ? "1" : "0")}
               />
               <ToggleRow
-                label="Manter TAA do jogo com DLSS/FSR"
-                badge="LARP_KEEP_GAME_TAA"
-                hint="Desligado por padrão para evitar duplo filtro temporal."
-                checked={draftCfg.envOptions.keepGameTaa}
-                onChange={(v) => setE("keepGameTaa", v)}
+                label="Desativar Tearing (Borderless)"
+                badge="LARP_NO_TEARING=1"
+                hint="Remove faixa de tearing no modo borderless/direct-flip (deixe desligado com VRR/G-Sync)."
+                checked={draftCfg.envOptions.noTearing}
+                onChange={(v) => setE("noTearing", v)}
               />
             </div>
           </SectionCard>
@@ -723,6 +723,18 @@ export function SettingsPage({
                 value={draftCfg.envOptions.hostRamFloorMb?.toString() ?? ""}
                 onChange={(v) => setE("hostRamFloorMb", v ? Number(v) : null)}
               />
+              <SelectField
+                label="Stripes de Lock de Descritores (v1.2.3)"
+                badge="LARP_DESCRIPTOR_STRIPES"
+                hint="Opt-in para testar redução de stutter em cenas muito carregadas (requer reinício)."
+                value={draftCfg.envOptions.descriptorStripes}
+                onChange={(v) => setE("descriptorStripes", v)}
+                options={[
+                  { value: "0", label: "Padrão (0 — 64 locks)" },
+                  { value: "1", label: "Modo 1 (até 1.024 locks / 64 KiB)" },
+                  { value: "2", label: "Modo 2 (até 16.384 locks / 1 MiB)" },
+                ]}
+              />
             </div>
 
             <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -859,6 +871,7 @@ export function SettingsPage({
                 { value: "de", label: "Deutsch" },
                 { value: "fr", label: "Français" },
                 { value: "pl", label: "Polski" },
+                { value: "ru", label: "Русский (Russo)" },
                 { value: "tr", label: "Türkçe" },
                 { value: "zh-CN", label: "简体中文" },
                 { value: "zh-TW", label: "繁體中文" },

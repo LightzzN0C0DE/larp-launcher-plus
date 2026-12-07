@@ -73,6 +73,7 @@ export function App() {
 
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const toastIdRef = useRef(1);
+  const wasRunningRef = useRef(false);
 
   const notify = useCallback((tone: "ok" | "error" | "info", text: string) => {
     const id = toastIdRef.current++;
@@ -150,7 +151,13 @@ export function App() {
       });
       const u2 = await listen<ProcessStatus>("larp-process-status", (ev) => {
         if (!active) return;
+        const wasRunning = wasRunningRef.current;
+        wasRunningRef.current = ev.payload.running;
         setProcessStatus(ev.payload);
+        // Sync settings.ini / menu_style.ini / controls.ini edited in-game via F10 or Alt+Enter (#1422)
+        if (wasRunning && !ev.payload.running) {
+          void reloadNativeAndControls();
+        }
       });
       const u3 = await listen<CrashDiagnosis>("larp-crash-diagnosis", (ev) => {
         if (!active) return;
@@ -168,7 +175,7 @@ export function App() {
       active = false;
       unlisteners.forEach((u) => u());
     };
-  }, [notify]);
+  }, [notify, reloadNativeAndControls]);
 
   const handleUpdateConfig = async (next: LauncherConfig) => {
     const saved = await api.updateConfig(next);
@@ -406,7 +413,7 @@ export function App() {
 
             {page === "settings" && (
               <SettingsPage
-                key={`${config.larpDir}-${nativeSettings.resolution}-${nativeSettings.frameRate}`}
+                key={`${config.larpDir}-${nativeSettings.resolution}-${nativeSettings.frameRate}-${nativeSettings.menuDisplayMode}`}
                 config={config}
                 native={nativeSettings}
                 onSaveAll={handleSaveSettingsAll}

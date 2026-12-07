@@ -319,6 +319,7 @@ pub fn classic_pc_bindings() -> BTreeMap<String, String> {
         ("cover", "Q"),
         ("crouch", "SHIFT"),
         ("look_behind", "C"),
+        ("focus", "CAPSLOCK"),
         ("view", "V, M"),
         ("menu", "ESC"),
         ("pause", "P"),

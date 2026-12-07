@@ -56,6 +56,14 @@ fn parse_cache_impact(body: &str) -> String {
         }
     }
     let lc = body.to_ascii_lowercase();
+    if lc.contains("no shader/pipeline recompile")
+        || lc.contains("no shader recompile")
+        || lc.contains("no recompile")
+        || lc.contains("no rebuild")
+        || lc.contains("keeps your shader cache and pipelines")
+    {
+        return "NONE".into();
+    }
     if lc.contains("rebuilds some pipelines")
         || lc.contains("shader translations are kept")
         || lc.contains("partial recompile")
@@ -67,12 +75,6 @@ fn parse_cache_impact(body: &str) -> String {
         || lc.contains("full recompile")
     {
         return "FULL".into();
-    }
-    if lc.contains("no shader/pipeline recompile")
-        || lc.contains("no shader recompile")
-        || lc.contains("no recompile")
-    {
-        return "NONE".into();
     }
     "UNKNOWN".into()
 }
@@ -422,6 +424,10 @@ mod tests {
         // v1.2.2 prose-style partial pipeline rebuild note
         let v122_body = "### ⚠️ Your first start after updating rebuilds some pipelines (one time)\nYour shader translations are kept, and so are all other pipelines.";
         assert_eq!(parse_cache_impact(v122_body), "PARTIAL");
+
+        // v1.2.3 no-rebuild note when updating from v1.2.2
+        let v123_body = "> **NVIDIA on Windows.** Updating from `v1.2.2` keeps your shader cache and pipelines: **no rebuild, no long first start.**";
+        assert_eq!(parse_cache_impact(v123_body), "NONE");
     }
 
     #[test]

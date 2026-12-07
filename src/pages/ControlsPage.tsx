@@ -21,6 +21,7 @@ const BINDING_GROUPS: { title: string; keys: [string, string][] }[] = [
       ["interact", "Interagir / Contexto"],
       ["cover", "Cobertura (Cover)"],
       ["look_behind", "Olhar para Trás"],
+      ["focus", "Foco / Especial (LS+RS)"],
       ["view", "Câmera / View"],
     ],
   },
@@ -176,7 +177,7 @@ export function ControlsPage({
       profile: p.profile,
       bindings: p.bindings,
     }));
-    onNotify("info", `Perfil ${preset === "classic" ? "Classic PC (GTA V)" : "Modern PC"} aplicado — salve para gravar controls.ini.`);
+    onNotify("info", `Perfil ${preset === "classic" ? "Classic PC" : "Modern PC"} aplicado — salve para gravar controls.ini.`);
   };
 
   const handleSave = async () => {
@@ -262,6 +263,19 @@ export function ControlsPage({
                 { value: "0", label: "Desligado (câmera livre)" },
               ]}
             />
+            <SelectField
+              label="Mouse no Mapa Mundial (v1.2.3)"
+              badge="LARP_MAP_MOUSE"
+              value={draftCfg.envOptions.mapMouse}
+              onChange={(v) =>
+                setDraftCfg((p) => ({ ...p, envOptions: { ...p.envOptions, mapMouse: v } }))
+              }
+              options={[
+                { value: "on", label: "Completo (cursor + clique + arrastar + zoom)" },
+                { value: "wheel", label: "Somente Scroll (sem cursor, zoom na roda)" },
+                { value: "0", label: "Desligado (0)" },
+              ]}
+            />
             <TextField
               label="Sensibilidade do Mouse"
               badge="controls.ini"
@@ -285,11 +299,14 @@ export function ControlsPage({
               onChange={(v) => setDraftCtrl((p) => ({ ...p, keyboardDriving: v }))}
             />
             <ToggleRow
-              label="Mouse no Mapa Mundial"
-              badge="LARP_MAP_MOUSE"
-              checked={draftCfg.envOptions.mapMouse}
+              label="Inverter Zoom da Roda no Mapa"
+              badge="LARP_MAP_WHEEL_INVERT"
+              checked={draftCfg.envOptions.mapWheelInvert}
               onChange={(v) =>
-                setDraftCfg((p) => ({ ...p, envOptions: { ...p.envOptions, mapMouse: v } }))
+                setDraftCfg((p) => ({
+                  ...p,
+                  envOptions: { ...p.envOptions, mapWheelInvert: v },
+                }))
               }
             />
             <ToggleRow
@@ -320,7 +337,7 @@ export function ControlsPage({
         <div className="space-y-5">
           <SectionCard
             title={t("controls.dualsenseSection")}
-            subtitle="Feche Steam e DS4Windows para usar DualSense / DS4 nativamente via USB ou Bluetooth."
+            subtitle="Feche Steam e DS4Windows (e não deixe bin\\SDL3.dll presente) para usar gatilhos adaptativos e lightbar nativos no DualSense e DualShock 4 (USB/BT)."
           >
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <SelectField
@@ -409,7 +426,7 @@ export function ControlsPage({
 
           <SectionCard
             title={t("controls.switchProSection")}
-            subtitle="Requer bin\\SDL3.dll (verifique status na aba Mods & DLLs)."
+            subtitle="Requer bin\\SDL3.dll. Atenção: com SDL3.dll ativo, controles DualSense/DS4 perdem gatilhos adaptativos e lightbar nativos (HID)."
           >
             <ToggleRow
               label="Switch Pro: Layout Nintendo (A↔B / X↔Y impressos)"

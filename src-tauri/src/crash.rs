@@ -202,16 +202,28 @@ pub fn diagnose_exit(
             crash_excerpt: crash_excerpt.or(play_tail),
         }),
         _ => {
-            // Check log text for replacement shader missing error
+            // Check log text for replacement shader missing or unsupported GPU mesh shaders
             let missing_shaders = play_tail
                 .as_deref()
                 .is_some_and(|t| t.contains("no replacement shaders"));
+            let no_mesh_shaders = play_tail
+                .as_deref()
+                .is_some_and(|t| t.contains("host GPU has no mesh shaders"));
             let (title_key, cause, fixes) = if missing_shaders {
                 (
                     "crash.no_replacement_shaders".into(),
                     "Pasta bin\\shader-replace não encontrada ao lado de larp.exe.".into(),
                     vec![
                         "Use o pacote FULL.zip da release (não 'Source code zip') para ter bin\\shader-replace\\, dlss\\ e fsr\\.".into(),
+                    ],
+                )
+            } else if no_mesh_shaders {
+                (
+                    "crash.no_mesh_shaders".into(),
+                    "GPU sem suporte a Mesh Shaders / Shader Model 6.6 (DirectX 12 Ultimate).".into(),
+                    vec![
+                        "Placas sem DXR / Mesh Shaders (como GTX 10/16) não conseguem criar pipelines de mesh shader; isso é uma limitação de hardware, não arquivos corrompidos.".into(),
+                        "Em notebooks ou PCs com vídeo integrado, confirme que larp.exe está usando sua GPU dedicada RTX/Radeon em Alto Desempenho.".into(),
                     ],
                 )
             } else {
