@@ -31,6 +31,12 @@ Launcher de código aberto para o **[larp](https://github.com/larpcity/larp)** (
 3. Opcional, prova de origem do build: `gh attestation verify .\larp-launcher-plus.exe --repo LightzzN0C0DE/larp-launcher-plus`
 4. Extraia onde quiser e abra o `larp-launcher-plus.exe`. Não precisa de instalador nem de admin.
 
+### Requisitos
+
+- Windows 10 ou 11, 64 bits (o mesmo que o larp exige).
+- Não precisa instalar vcruntime nem outro pacote: o runtime do Visual C++ vai embutido no `.exe`, o UCRT já vem com o Windows e o larp traz as DLLs dele na pasta `bin`.
+- A interface usa o **Microsoft Edge WebView2 Runtime**, que já vem no Windows 11 e no Windows 10 com o Edge atualizado. Se o launcher não abrir (por exemplo, num Windows "debloatado" sem o Edge), instale o [WebView2 Runtime (Evergreen Bootstrapper)](https://developer.microsoft.com/microsoft-edge/webview2/) da Microsoft.
+
 ## Builds NVIDIA e AMD
 
 O larp publica as duas builds no repositório oficial [`larpcity/larp`](https://github.com/larpcity/larp/releases):
