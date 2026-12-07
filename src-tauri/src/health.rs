@@ -291,6 +291,22 @@ pub fn evaluate_health(cfg: &LauncherConfig, hw: &HardwareInfo) -> HealthReport 
         });
     }
 
+    // 7a. Under 16 GB of RAM (Windows reports ~15.x GB for 16 GB, so the
+    // line is 14 GB): the game's working set gets paged out and open areas
+    // hitch for seconds (report LR-DL4RQ5B7: 7 GB, 8-18 fps, 2.1 s stalls).
+    if hw.total_ram_mb > 0 && hw.total_ram_mb < 14 * 1024 {
+        items.push(HealthCheckItem {
+            id: "low_ram".into(),
+            status: "warn".into(),
+            title_key: "health.low_ram".into(),
+            detail: format!(
+                "Este PC tem {:.1} GB de RAM. O jogo precisa de 16 GB: com menos, o Windows tira memória do jogo e joga para o disco, e áreas abertas ficam com poucos fps e travadas de segundos. Feche navegador, Discord e overlays antes de jogar e deixe o arquivo de paginação no SSD, gerenciado pelo sistema.",
+                hw.total_ram_mb as f64 / 1024.0
+            ),
+            action: None,
+        });
+    }
+
     // 7b. Cache/data inside a larp source tree: larp exits at startup
     if let Some((out, root)) = source_tree_conflict(cfg) {
         ready = false;

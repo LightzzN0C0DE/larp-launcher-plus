@@ -63,6 +63,7 @@ export const ptBR: Record<string, string> = {
   "health.controller_conflict": "Conflito de Controles",
   "health.sdl3_dualsense": "Conflito SDL3.dll + DualSense",
   "health.pagefile": "Memória Virtual (Pagefile)",
+  "health.low_ram": "Pouca memória RAM",
   "health.defender": "Exclusão Windows Defender",
 
   "settings.title": "Configurações",

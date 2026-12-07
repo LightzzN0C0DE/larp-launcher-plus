@@ -63,6 +63,7 @@ export const en: Record<string, string> = {
   "health.controller_conflict": "Controller Conflicts",
   "health.sdl3_dualsense": "SDL3.dll + DualSense Conflict",
   "health.pagefile": "Windows Pagefile",
+  "health.low_ram": "Low RAM",
   "health.defender": "Windows Defender Exclusion",
 
   "settings.title": "Settings",
