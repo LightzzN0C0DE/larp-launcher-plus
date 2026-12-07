@@ -13,6 +13,7 @@ import type {
   NativeLarpSettings,
   PageId,
   ProcessStatus,
+  LauncherUpdate,
   ReleaseAssetInfo,
   ReleaseInfo,
   UpdateProgressEvent,
@@ -69,6 +70,7 @@ export function App() {
   // True after a run that ended in a crash: the app opens Diagnostics and
   // suggests sending the log report.
   const [crashed, setCrashed] = useState(false);
+  const [launcherUpdate, setLauncherUpdate] = useState<LauncherUpdate | null>(null);
   const mainRef = useRef<HTMLElement>(null);
   // Every page opens at its top (a crash must show the report card first).
   useEffect(() => {
@@ -414,6 +416,20 @@ export function App() {
     api.checkReleases().then(setReleases).catch(() => {
       /* offline: the Updates tab still lets the player retry */
     });
+    // Launcher self-update: verified exe from this launcher's own releases.
+    api
+      .checkLauncherUpdate()
+      .then((u) => {
+        if (!u) return;
+        setLauncherUpdate(u);
+        if (config.launcherAutoUpdate && !processStatus.running) {
+          notify("info", `Atualizando o launcher para ${u.version}…`);
+          api.applyLauncherUpdate().catch((e) => notify("error", String(e)));
+        }
+      })
+      .catch(() => {
+        /* offline */
+      });
   }, [config]);
 
   const handleReloadDiskLog = async () => {
@@ -428,7 +444,10 @@ export function App() {
       : hardware?.primaryGpu?.vendor === "amd"
         ? "amd"
         : "nvidia";
-  const latestForMe = releases.find((r) => r.assets.some((a) => a.channel === myChannel));
+  const wantPlus = config?.larpSource === "plus";
+  const latestForMe = releases.find(
+    (r) => (r.source === "plus") === wantPlus && r.assets.some((a) => a.channel === myChannel)
+  );
   const hasUpdate =
     Boolean(latestForMe) &&
     Boolean(build.version) &&
@@ -540,6 +559,10 @@ export function App() {
                 onCheckReleases={handleCheckReleases}
                 onUpdateConfig={handleUpdateConfig}
                 onInstallAsset={handleInstallAsset}
+                launcherUpdate={launcherUpdate}
+                onApplyLauncherUpdate={() =>
+                  api.applyLauncherUpdate().catch((e) => notify("error", String(e)))
+                }
               />
             )}
 

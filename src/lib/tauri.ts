@@ -18,6 +18,7 @@ import type {
   ReportSent,
   SaveBackupItem,
   SavesOverview,
+  LauncherUpdate,
 } from "./types";
 
 export const api = {
@@ -68,6 +69,8 @@ export const api = {
   getDefenderCommand: (add: boolean) => invoke<string>("get_defender_command", { add }),
 
   prepareLogReport: (note: string) => invoke<ReportPreview>("prepare_log_report", { note }),
+  checkLauncherUpdate: () => invoke<LauncherUpdate | null>("check_launcher_update"),
+  applyLauncherUpdate: () => invoke<void>("apply_launcher_update"),
   sendLogReport: (reviewedJson: string, consent: boolean) =>
     invoke<ReportSent>("send_log_report", { reviewedJson, consent }),
 

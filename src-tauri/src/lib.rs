@@ -10,6 +10,7 @@ mod report;
 mod shell;
 mod mods;
 mod saves;
+mod selfupdate;
 mod updater;
 mod window;
 
@@ -349,6 +350,35 @@ async fn send_log_report(
 }
 
 #[tauri::command]
+async fn check_launcher_update() -> Result<Option<selfupdate::LauncherUpdate>, String> {
+    selfupdate::check().await.map_err(err_str)
+}
+
+/// Swaps in the new launcher exe and restarts. Refused while the game runs.
+#[tauri::command]
+async fn apply_launcher_update(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+) -> Result<(), String> {
+    if state.runtime.lock().unwrap().running {
+        return Err("Feche o jogo antes de atualizar o launcher.".into());
+    }
+    // Looked up again here: the URL and hash never come from the UI.
+    let update = selfupdate::check()
+        .await
+        .map_err(err_str)?
+        .ok_or("Nenhuma versão nova do launcher.")?;
+    let exe = selfupdate::apply(&update).await.map_err(err_str)?;
+    let dir = exe.parent().map(|d| d.to_path_buf()).unwrap_or_default();
+    std::process::Command::new(&exe)
+        .current_dir(dir)
+        .spawn()
+        .map_err(|e| format!("launcher atualizado, mas não consegui reabrir: {e}"))?;
+    app.exit(0);
+    Ok(())
+}
+
+#[tauri::command]
 async fn check_releases() -> Result<Vec<ReleaseInfo>, String> {
     updater::fetch_releases().await.map_err(err_str)
 }
@@ -386,6 +416,7 @@ fn open_external_url(url: String) -> Result<(), String> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let initial_cfg = load_config();
+    selfupdate::cleanup_old();
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(AppState::new(initial_cfg))
@@ -424,6 +455,8 @@ pub fn run() {
             get_defender_command,
             prepare_log_report,
             send_log_report,
+            check_launcher_update,
+            apply_launcher_update,
             check_releases,
             install_release,
             open_path,

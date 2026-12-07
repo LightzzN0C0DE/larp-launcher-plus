@@ -18,8 +18,9 @@ import type {
   ReleaseAssetInfo,
   ReleaseInfo,
   UpdateProgressEvent,
+  LauncherUpdate,
 } from "../lib/types";
-import { SectionCard, StatusPill } from "../components/Field";
+import { SectionCard, StatusPill, ToggleRow } from "../components/Field";
 
 export function UpdaterPage({
   config,
@@ -32,6 +33,8 @@ export function UpdaterPage({
   onCheckReleases,
   onUpdateConfig,
   onInstallAsset,
+  launcherUpdate,
+  onApplyLauncherUpdate,
 }: {
   config: LauncherConfig;
   build: BuildInfo;
@@ -43,6 +46,8 @@ export function UpdaterPage({
   onCheckReleases: () => void;
   onUpdateConfig: (next: LauncherConfig) => void;
   onInstallAsset: (asset: ReleaseAssetInfo) => void;
+  launcherUpdate: LauncherUpdate | null;
+  onApplyLauncherUpdate: () => void;
 }) {
   const { t } = useI18n();
   const [expandedTag, setExpandedTag] = useState<string | null>(null);
@@ -59,11 +64,12 @@ export function UpdaterPage({
     return hardware?.primaryGpu?.vendor === "amd" ? "amd" : "nvidia";
   }, [config.updateChannel, hardware]);
 
+  const plus = config.larpSource === "plus";
   const matchingReleases = useMemo(() => {
-    return releases.filter((r) =>
-      r.assets.some((a) => a.channel === effectiveChannel)
+    return releases.filter(
+      (r) => (r.source === "plus") === plus && r.assets.some((a) => a.channel === effectiveChannel)
     );
-  }, [releases, effectiveChannel]);
+  }, [releases, effectiveChannel, plus]);
 
   const isInstalling =
     updateProgress !== null &&
@@ -136,6 +142,26 @@ export function UpdaterPage({
               </button>
             ))}
           </div>
+          <div className="mt-4 mb-1.5 text-[12px] font-medium text-[#9A9AA4]">{t("updater.source")}</div>
+          <div className="grid grid-cols-2 gap-1 rounded-lg bg-[#0E0E10] p-1 ring-1 ring-white/[0.05]">
+            {(["official", "plus"] as const).map((src) => (
+              <button
+                key={src}
+                type="button"
+                onClick={() => onUpdateConfig({ ...config, larpSource: src })}
+                className={`h-8 rounded-md text-[12.5px] font-medium transition-colors ${
+                  config.larpSource === src
+                    ? "bg-[#26262A] text-[#EDEDEF] shadow-sm"
+                    : "text-[#84848E] hover:text-[#EDEDEF]"
+                }`}
+              >
+                {src === "official" ? t("updater.sourceOfficial") : t("updater.sourcePlus")}
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 text-[12px] leading-snug text-[#84848E]">
+            {plus ? t("updater.plusHint") : t("updater.officialHint")}
+          </p>
           <p className="mt-2 text-[11px] text-[#9A9AA4]">
             Canal ativo agora:{" "}
             <span className="font-mono font-semibold text-[#46C28E]">
@@ -144,6 +170,50 @@ export function UpdaterPage({
           </p>
         </SectionCard>
       </div>
+
+      {/* The launcher itself */}
+      <SectionCard title={t("launcher.title")} subtitle={t("launcher.subtitle")}>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="text-[13px] text-[#C4C4CC]">
+            {launcherUpdate ? (
+              <>
+                {t("launcher.available")}{" "}
+                <span className="font-semibold text-[#EDEDEF]">{launcherUpdate.version}</span>{" "}
+                <span className="text-[#84848E]">({t("launcher.current")} v{launcherUpdate.current})</span>
+              </>
+            ) : (
+              t("launcher.upToDate")
+            )}
+          </div>
+          {launcherUpdate && (
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => api.openExternalUrl(launcherUpdate.notesUrl)}
+                className="h-9 rounded-lg bg-white/[0.07] px-3.5 text-[13px] font-medium text-[#EDEDEF] hover:bg-white/[0.11]"
+              >
+                {t("launcher.notes")}
+              </button>
+              <button
+                type="button"
+                disabled={processStatus.running}
+                onClick={onApplyLauncherUpdate}
+                className="btn-play h-9 rounded-lg px-4 text-[13px]"
+              >
+                {t("launcher.updateNow")}
+              </button>
+            </div>
+          )}
+        </div>
+        <div className="mt-3">
+          <ToggleRow
+            label={t("launcher.auto")}
+            hint={t("launcher.autoHint")}
+            checked={config.launcherAutoUpdate}
+            onChange={(v) => onUpdateConfig({ ...config, launcherAutoUpdate: v })}
+          />
+        </div>
+      </SectionCard>
 
       {/* Live download / verify / extract progress */}
       {updateProgress && (

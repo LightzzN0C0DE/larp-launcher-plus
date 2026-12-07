@@ -16,6 +16,11 @@ use crate::models::{BuildInfo, LauncherConfig, ReleaseAssetInfo, ReleaseInfo, Up
 const GITHUB_RELEASES_URL: &str = "https://api.github.com/repos/larpcity/larp/releases?per_page=12";
 const GITHUB_LEGACY_RELEASES_URL: &str = "https://api.github.com/repos/gamingwithhomie/larp/releases?per_page=12";
 const CODEBERG_RELEASES_URL: &str = "https://codeberg.org/api/v1/repos/larpcity/larp/releases?limit=12";
+/// LARP Plus: official release + extra fixes, built by GitHub Actions in our
+/// public fork (see PLUS.md there). UPDATE zips only, applied over the
+/// official FULL install they are based on.
+const PLUS_RELEASES_URL: &str = "https://api.github.com/repos/LightzzN0C0DE/larp-1/releases?per_page=12";
+const PLUS_DOWNLOAD_PREFIX: &str = "https://github.com/LightzzN0C0DE/larp-1/releases/download/";
 
 #[derive(Deserialize)]
 struct ApiAsset {
@@ -33,6 +38,7 @@ const ALLOWED_DOWNLOAD_PREFIXES: &[&str] = &[
     "https://github.com/larpcity/larp/releases/download/",
     "https://github.com/gamingwithhomie/larp/releases/download/",
     "https://codeberg.org/larpcity/larp/releases/download/",
+    PLUS_DOWNLOAD_PREFIX,
 ];
 
 fn is_allowed_download(url: &str) -> bool {
@@ -173,13 +179,25 @@ fn convert_releases(raw: Vec<ApiRelease>, source: &str) -> Vec<ReleaseInfo> {
         .collect()
 }
 
-/// Fetches releases from GitHub with automatic Codeberg mirror fallback.
+/// Fetches official releases (GitHub, Codeberg fallback) and LARP Plus releases.
 pub async fn fetch_releases() -> Result<Vec<ReleaseInfo>> {
     let client = reqwest::Client::builder()
         .user_agent("LARP-Launcher/1.0")
         .timeout(std::time::Duration::from_secs(20))
         .build()?;
+    let mut out = fetch_official(&client).await?;
+    // Plus is optional: if it cannot be reached the official list still works.
+    if let Ok(resp) = client.get(PLUS_RELEASES_URL).send().await {
+        if resp.status().is_success() {
+            if let Ok(raw) = resp.json::<Vec<ApiRelease>>().await {
+                out.extend(convert_releases(raw, "plus"));
+            }
+        }
+    }
+    Ok(out)
+}
 
+async fn fetch_official(client: &reqwest::Client) -> Result<Vec<ReleaseInfo>> {
     for url in [GITHUB_RELEASES_URL, GITHUB_LEGACY_RELEASES_URL] {
         if let Ok(resp) = client.get(url).send().await {
             if resp.status().is_success() {
@@ -233,6 +251,19 @@ pub async fn download_and_apply_release(
     // with a published SHA-256.
     if !is_allowed_download(&asset.download_url) {
         anyhow::bail!("Download recusado: origem fora das releases oficiais do larp ({}).", asset.download_url);
+    }
+    // A Plus UPDATE only replaces larp.exe: it needs the official build it is
+    // based on (or an earlier Plus of the same base) already installed.
+    if asset.download_url.starts_with(PLUS_DOWNLOAD_PREFIX) {
+        let base = plus_base_of(&asset.name)
+            .ok_or_else(|| anyhow::anyhow!("nome de asset Plus inesperado: {}", asset.name))?;
+        let installed = crate::config::read_build_info(&larp_dir).version;
+        if !plus_fits(&installed, &base) {
+            anyhow::bail!(
+                "Esta build Plus vai por cima do larp oficial {base}. Instale primeiro o {base} (FULL) do canal oficial; instalado agora: {}.",
+                if installed.is_empty() { "nenhum" } else { &installed }
+            );
+        }
     }
     let Some(expected_sha) = asset.sha256.clone() else {
         anyhow::bail!("Esta release não publica SHA-256 para {}; instalação recusada por segurança.", asset.name);
@@ -427,8 +458,41 @@ fn extract_release_zip_safely(zip_path: &Path, larp_dir: &Path) -> Result<()> {
     Ok(())
 }
 
+/// `larp-v1.2.3-amd.2-plus.1-windows-amd-UPDATE.zip` -> `v1.2.3-amd.2`.
+fn plus_base_of(asset_name: &str) -> Option<String> {
+    let tag = asset_name.strip_prefix("larp-")?.split("-windows").next()?;
+    let (base, n) = tag.rsplit_once("-plus.")?;
+    (!base.is_empty() && !n.is_empty()).then(|| base.to_owned())
+}
+
+/// The installed build is the Plus base itself or a Plus build of that base.
+fn plus_fits(installed: &str, base: &str) -> bool {
+    installed.eq_ignore_ascii_case(base)
+        || installed
+            .to_ascii_lowercase()
+            .starts_with(&format!("{}-plus.", base.to_ascii_lowercase()))
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn plus_assets_need_their_official_base() {
+        use super::*;
+        assert!(is_allowed_download(
+            "https://github.com/LightzzN0C0DE/larp-1/releases/download/v1.2.3-amd.2-plus.1/x.zip"
+        ));
+        assert_eq!(plus_base_of("larp-v1.2.3-amd.2-plus.1-windows-amd-UPDATE.zip").as_deref(), Some("v1.2.3-amd.2"));
+        assert_eq!(plus_base_of("larp-v1.2.3-plus.4-windows-UPDATE.zip").as_deref(), Some("v1.2.3"));
+        assert_eq!(plus_base_of("larp-v1.2.3-windows-UPDATE.zip"), None);
+        assert!(plus_fits("v1.2.3-amd.2", "v1.2.3-amd.2"));
+        assert!(plus_fits("v1.2.3-amd.2-plus.1", "v1.2.3-amd.2"));
+        assert!(!plus_fits("v1.2.3-amd.1", "v1.2.3-amd.2"));
+        assert!(!plus_fits("v1.2.3-amd.2", "v1.2.3"));
+        assert!(!plus_fits("local", "v1.2.3"));
+        assert_eq!(classify_asset("larp-v1.2.3-amd.2-plus.1-windows-amd-UPDATE.zip"), ("update".into(), "amd".into()));
+        assert_eq!(classify_asset("larp-v1.2.3-plus.1-windows-UPDATE.zip"), ("update".into(), "nvidia".into()));
+    }
+
     use super::*;
 
     #[test]

@@ -32,6 +32,10 @@ pub struct LauncherConfig {
     pub custom_data_dir: String,
     pub pipeline_cache_dir: String,
     pub update_channel: String, // "auto" | "nvidia" | "amd"
+    /// Where larp builds come from: "official" (larpcity) or "plus" (our fork).
+    pub larp_source: String,
+    /// Check for a new launcher release at start and install it (verified).
+    pub launcher_auto_update: bool,
     pub console_profile: String, // "series-x" | "series-s"
     pub input_preset: String,    // "auto" | "kbm" | "xbox" | "playstation"
     pub skip_intro_arg: bool,    // passes `-- -skipToIIS`
@@ -57,6 +61,8 @@ impl Default for LauncherConfig {
             custom_data_dir: String::new(),
             pipeline_cache_dir: String::new(),
             update_channel: "auto".to_owned(),
+            larp_source: "official".to_owned(),
+            launcher_auto_update: true,
             console_profile: "series-x".to_owned(),
             input_preset: "auto".to_owned(),
             skip_intro_arg: true,

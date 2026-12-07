@@ -93,6 +93,8 @@ export interface LauncherConfig {
   customDataDir: string;
   pipelineCacheDir: string;
   updateChannel: "auto" | "nvidia" | "amd";
+  larpSource: "official" | "plus";
+  launcherAutoUpdate: boolean;
   consoleProfile: "series-x" | "series-s";
   inputPreset: "auto" | "kbm" | "xbox" | "playstation";
   skipIntroArg: boolean;
@@ -336,7 +338,7 @@ export interface ReleaseInfo {
   prerelease: boolean;
   body: string;
   htmlUrl: string;
-  source: "github" | "codeberg";
+  source: "github" | "codeberg" | "plus";
   shaderCacheImpact: "NONE" | "PARTIAL" | "FULL" | "UNKNOWN";
   assets: ReleaseAssetInfo[];
 }
@@ -365,4 +367,13 @@ export interface ReportPreview {
 
 export interface ReportSent {
   id: string;
+}
+
+export interface LauncherUpdate {
+  current: string;
+  version: string;
+  notesUrl: string;
+  downloadUrl: string;
+  sha256: string;
+  sizeBytes: number;
 }

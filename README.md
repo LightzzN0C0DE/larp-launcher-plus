@@ -42,6 +42,18 @@ O larp publica as duas builds no repositório oficial [`larpcity/larp`](https://
 
 Na aba **Atualizador**, o canal `auto` escolhe pela sua GPU. Você também pode fixar `nvidia` ou `amd`. Seus `data\`, `cache\`, `logs\`, `mods\`, `controls.ini`, `options.ini` e `game-dir.txt` são preservados.
 
+### Builds Plus (com correções)
+
+Em **Atualizador → Origem das builds**, escolha **Plus** para receber correções nossas que ainda não estão no larp oficial. Elas vêm do fork público [`LightzzN0C0DE/larp-1`](https://github.com/LightzzN0C0DE/larp-1) (veja `PLUS.md` lá):
+
+- branch `plus` (base NVIDIA `vX.Y.Z`) e `plus-amd` (base AMD `vX.Y.Z-amd.N`), cada uma com só os commits extras por cima do oficial;
+- tags `vX.Y.Z-plus.N` e `vX.Y.Z-amd.N-plus.N`, compiladas pelo GitHub Actions a partir desse código, com SHA-256 e attestation;
+- é só um **UPDATE** (`larp.exe` e `BUILD.txt`) que vai por cima do oficial da mesma versão. O launcher recusa instalar se o oficial certo não estiver instalado. Nada além disso do pacote oficial é redistribuído.
+
+## Atualização do próprio launcher
+
+Ao abrir, o launcher consulta as releases deste repositório. Se houver versão nova, ele baixa o `larp-launcher-plus.exe`, confere o SHA-256 publicado pelo GitHub, troca o `.exe` (o antigo vira `.old` e é apagado no próximo início) e reabre. Nunca enquanto o jogo roda. Dá para desligar em **Atualizador → Launcher** e atualizar só com um clique.
+
 ## Relatório de log (opcional)
 
 Na aba **Diagnóstico & Logs** há o cartão **Enviar relatório de log**. Nada é enviado sem que você:
@@ -66,7 +78,8 @@ Você recebe um ID curto (ex.: `LR-7K3Q9XPA`) para colar no Discord.
 - Código aberto, sem ofuscação, compilado no GitHub Actions com hash e attestation.
 - **Rede**, e só estes endereços:
   - `api.github.com/repos/larpcity/larp/releases`, `api.github.com/repos/gamingwithhomie/larp/releases` e `codeberg.org/api/v1/repos/larpcity/larp/releases`, para listar as releases do larp;
-  - downloads só de `github.com/larpcity/larp/releases/download/`, `github.com/gamingwithhomie/larp/releases/download/` e `codeberg.org/larpcity/larp/releases/download/`, e **só se a release publicar SHA-256** (o digest do GitHub ou a tabela nas notas). Sem hash, a instalação é recusada;
+  - `api.github.com/repos/LightzzN0C0DE/larp-1/releases` (builds Plus) e `api.github.com/repos/LightzzN0C0DE/larp-launcher-plus/releases/latest` (atualização do launcher);
+  - downloads só de `github.com/larpcity/larp/releases/download/`, `github.com/gamingwithhomie/larp/releases/download/`, `codeberg.org/larpcity/larp/releases/download/`, `github.com/LightzzN0C0DE/larp-1/releases/download/` e, para o próprio launcher, `github.com/LightzzN0C0DE/larp-launcher-plus/releases/download/`, e **só se a release publicar SHA-256** (o digest do GitHub ou a tabela nas notas). Sem hash, a instalação é recusada;
   - o endpoint do relatório, só quando você clica em Enviar.
 - **Sem PowerShell oculto** e sem `-ExecutionPolicy Bypass`. GPU e VRAM são lidas por WMI e pelo registro, em modo só leitura.
 - **Admin só quando você clica**, sempre pelo aviso do Windows (UAC):
