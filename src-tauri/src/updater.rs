@@ -13,8 +13,9 @@ use zip::ZipArchive;
 use crate::config::read_build_info;
 use crate::models::{BuildInfo, LauncherConfig, ReleaseAssetInfo, ReleaseInfo, UpdateProgressEvent};
 
-const GITHUB_RELEASES_URL: &str = "https://api.github.com/repos/gamingwithhomie/larp/releases?per_page=12";
-const CODEBERG_RELEASES_URL: &str = "https://codeberg.org/api/v1/repos/gamingwithhomie/larp/releases?limit=12";
+const GITHUB_RELEASES_URL: &str = "https://api.github.com/repos/larpcity/larp/releases?per_page=12";
+const GITHUB_LEGACY_RELEASES_URL: &str = "https://api.github.com/repos/gamingwithhomie/larp/releases?per_page=12";
+const CODEBERG_RELEASES_URL: &str = "https://codeberg.org/api/v1/repos/larpcity/larp/releases?limit=12";
 
 #[derive(Deserialize)]
 struct ApiAsset {
@@ -53,6 +54,25 @@ fn parse_cache_impact(body: &str) -> String {
         if let Some(cap) = re.captures(body) {
             return cap[1].to_ascii_uppercase();
         }
+    }
+    let lc = body.to_ascii_lowercase();
+    if lc.contains("rebuilds some pipelines")
+        || lc.contains("shader translations are kept")
+        || lc.contains("partial recompile")
+    {
+        return "PARTIAL".into();
+    }
+    if lc.contains("recompiles the shader cache")
+        || lc.contains("recompiles all shaders")
+        || lc.contains("full recompile")
+    {
+        return "FULL".into();
+    }
+    if lc.contains("no shader/pipeline recompile")
+        || lc.contains("no shader recompile")
+        || lc.contains("no recompile")
+    {
+        return "NONE".into();
     }
     "UNKNOWN".into()
 }
@@ -137,10 +157,12 @@ pub async fn fetch_releases() -> Result<Vec<ReleaseInfo>> {
         .timeout(std::time::Duration::from_secs(20))
         .build()?;
 
-    if let Ok(resp) = client.get(GITHUB_RELEASES_URL).send().await {
-        if resp.status().is_success() {
-            if let Ok(raw) = resp.json::<Vec<ApiRelease>>().await {
-                return Ok(convert_releases(raw, "github"));
+    for url in [GITHUB_RELEASES_URL, GITHUB_LEGACY_RELEASES_URL] {
+        if let Ok(resp) = client.get(url).send().await {
+            if resp.status().is_success() {
+                if let Ok(raw) = resp.json::<Vec<ApiRelease>>().await {
+                    return Ok(convert_releases(raw, "github"));
+                }
             }
         }
     }
@@ -267,8 +289,28 @@ fn extract_release_zip_safely(zip_path: &Path, larp_dir: &Path) -> Result<()> {
     let f = File::open(zip_path)?;
     let mut archive = ZipArchive::new(f)?;
 
-    // Detect if all entries share a single top-level folder (like `Larp/` or `larp-v1.2.0/`)
-    let common_prefix: Option<String> = {
+    // 1. Anchor detection: find `<prefix>bin/larp.exe` inside the archive.
+    //    This cleanly handles UPDATE zips that have `INSTALL-UPDATE.txt` at the root
+    //    alongside `Larp/bin/larp.exe` (only entries under `Larp/` are extracted,
+    //    with `Larp/` stripped so `bin/larp.exe` always updates in place!).
+    let mut anchor_prefix: Option<String> = None;
+    for i in 0..archive.len() {
+        let e = archive.by_index(i)?;
+        let name = e.name().replace('\\', "/");
+        let name_lc = name.to_ascii_lowercase();
+        if name_lc == "bin/larp.exe" {
+            anchor_prefix = Some(String::new());
+            break;
+        }
+        if name_lc.ends_with("/bin/larp.exe") {
+            let prefix_len = name.len() - "bin/larp.exe".len();
+            anchor_prefix = Some(name[..prefix_len].to_owned());
+            break;
+        }
+    }
+
+    // 2. Fallback if zip has no `bin/larp.exe`: strip a single shared top-level wrapper folder.
+    let fallback_prefix: Option<String> = if anchor_prefix.is_none() {
         let mut first_root: Option<String> = None;
         let mut all_match = true;
         for i in 0..archive.len() {
@@ -297,6 +339,8 @@ fn extract_release_zip_safely(zip_path: &Path, larp_dir: &Path) -> Result<()> {
         } else {
             None
         }
+    } else {
+        None
     };
 
     for i in 0..archive.len() {
@@ -305,10 +349,24 @@ fn extract_release_zip_safely(zip_path: &Path, larp_dir: &Path) -> Result<()> {
         if raw_name.contains("..") || raw_name.starts_with('/') {
             continue;
         }
-        let rel = match &common_prefix {
-            Some(prefix) => raw_name.strip_prefix(prefix).unwrap_or(&raw_name),
-            None => &raw_name,
+
+        let rel: &str = if let Some(ref prefix) = anchor_prefix {
+            if prefix.is_empty() {
+                &raw_name
+            } else if raw_name.len() >= prefix.len()
+                && raw_name[..prefix.len()].eq_ignore_ascii_case(prefix)
+            {
+                &raw_name[prefix.len()..]
+            } else {
+                // Skip root-level instructional files outside the `Larp/` root (e.g. `INSTALL-UPDATE.txt`)
+                continue;
+            }
+        } else if let Some(ref prefix) = fallback_prefix {
+            raw_name.strip_prefix(prefix.as_str()).unwrap_or(&raw_name)
+        } else {
+            &raw_name
         };
+
         if rel.is_empty() {
             continue;
         }
@@ -360,6 +418,52 @@ mod tests {
         assert!(is_preserved_user_path("game-dir.txt"));
         assert!(!is_preserved_user_path("bin/larp.exe"));
         assert!(!is_preserved_user_path("build.txt"));
+
+        // v1.2.2 prose-style partial pipeline rebuild note
+        let v122_body = "### ⚠️ Your first start after updating rebuilds some pipelines (one time)\nYour shader translations are kept, and so are all other pipelines.";
+        assert_eq!(parse_cache_impact(v122_body), "PARTIAL");
+    }
+
+    #[test]
+    fn update_zip_with_root_txt_and_larp_folder_extracts_in_place() {
+        use zip::write::SimpleFileOptions;
+        use zip::{CompressionMethod, ZipWriter};
+
+        let root = std::env::temp_dir().join(format!("larp-upd-test-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let larp_dir = root.join("install");
+        fs::create_dir_all(larp_dir.join("bin")).unwrap();
+        fs::write(larp_dir.join("bin").join("larp.exe"), b"old-exe").unwrap();
+        fs::write(larp_dir.join("options.ini"), b"frame_rate = 40\n").unwrap();
+
+        let zip_path = root.join("v1.2.2-UPDATE.zip");
+        {
+            let file = File::create(&zip_path).unwrap();
+            let mut z = ZipWriter::new(file);
+            let opts = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
+            z.start_file("INSTALL-UPDATE.txt", opts).unwrap();
+            z.write_all(b"manual instructions").unwrap();
+            z.start_file("Larp/bin/larp.exe", opts).unwrap();
+            z.write_all(b"new-exe-v122").unwrap();
+            z.start_file("Larp/BUILD.txt", opts).unwrap();
+            z.write_all(b"LARP v1.2.2").unwrap();
+            z.start_file("Larp/options.ini", opts).unwrap();
+            z.write_all(b"frame_rate = 60\n").unwrap();
+            z.finish().unwrap();
+        }
+
+        extract_release_zip_safely(&zip_path, &larp_dir).unwrap();
+
+        // Must NOT create nested Larp/ or drop INSTALL-UPDATE.txt
+        assert!(!larp_dir.join("Larp").exists());
+        assert!(!larp_dir.join("INSTALL-UPDATE.txt").exists());
+        // Must update bin/larp.exe and BUILD.txt in place
+        assert_eq!(fs::read(larp_dir.join("bin").join("larp.exe")).unwrap(), b"new-exe-v122");
+        assert_eq!(fs::read(larp_dir.join("BUILD.txt")).unwrap(), b"LARP v1.2.2");
+        // Must preserve existing user options.ini
+        assert_eq!(fs::read(larp_dir.join("options.ini")).unwrap(), b"frame_rate = 40\n");
+
+        let _ = fs::remove_dir_all(&root);
     }
 }
 

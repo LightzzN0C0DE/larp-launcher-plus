@@ -1,6 +1,6 @@
 # LARP Launcher
 
-Desktop launcher (Windows · Tauri v2 + Rust + React/TypeScript) for [`gamingwithhomie/larp`](https://github.com/gamingwithhomie/larp) — the open-source Xbox Series to Windows D3D12 compatibility layer.
+Desktop launcher (Windows · Tauri v2 + Rust + React/TypeScript) for [`larpcity/larp`](https://github.com/larpcity/larp) — the open-source Xbox Series to Windows D3D12 compatibility layer.
 
 > **Disclaimer:** Contains **no game files, code, assets, or proprietary SDK DLLs**. You must supply your own unpacked game copy and official LARP runtime package.
 

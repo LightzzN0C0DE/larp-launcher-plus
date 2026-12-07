@@ -131,9 +131,9 @@ export function Sidebar({
           </button>
           <button
             type="button"
-            onClick={() => api.openExternalUrl("https://github.com/gamingwithhomie/larp")}
+            onClick={() => api.openExternalUrl("https://github.com/larpcity/larp")}
             className="flex items-center justify-center gap-1 rounded-lg border border-white/[0.07] bg-[#121722] px-2.5 py-1.5 font-mono text-[11px] text-[#9BA5B8] transition hover:border-white/[0.15] hover:text-white"
-            title="GitHub: gamingwithhomie/larp"
+            title="GitHub: larpcity/larp"
           >
             GitHub
             <ExternalLink className="h-3 w-3" />
