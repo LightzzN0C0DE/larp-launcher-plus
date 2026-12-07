@@ -1,6 +1,7 @@
 export const ptBR: Record<string, string> = {
   "app.name": "LARP Launcher",
   "app.subtitle": "Camada D3D12 · Xbox Series",
+  "app.running": "Jogo em execução",
 
   "nav.dashboard": "Jogar",
   "nav.settings": "Configurações",
@@ -30,7 +31,7 @@ export const ptBR: Record<string, string> = {
   "common.optional": "Opcional",
   "common.required": "Obrigatório",
 
-  "dash.launch": "JOGAR",
+  "dash.launch": "Jogar",
   "dash.launching": "Em execução",
   "dash.stop": "Encerrar jogo",
   "dash.preload": "Pré-compilar Shaders",
@@ -127,8 +128,14 @@ export const ptBR: Record<string, string> = {
   "diag.nvProfileTitle": "NVIDIA Shader Heap (0x001ABC0F)",
   "diag.bisectTitle": "Modo Bisect / Investigação de Crashes",
   "diag.crashDetected": "Diagnóstico Pós-Crash Detectado",
+  "dash.noBuild": "sem build",
+  "dash.preloadHint": "Compila os pipelines pendentes com LARP_PRELOAD=1 e fecha sozinho.",
+  "dash.liveLog": "Ver log ao vivo",
+  "dash.kbm": "Teclado",
   "dash.lightMode": "Modo leve ao jogar",
   "dash.lightModeHint": "Fecha a interface enquanto o jogo roda (quase 0 de RAM/CPU) e reabre quando ele fecha.",
+  "report.crashTitle": "O jogo fechou com um erro",
+  "report.crashBody": "Envie o relatório de log para os mantenedores acharem a causa. Você vê exatamente o que vai antes de enviar.",
   "report.title": "Enviar relatório de log (opcional)",
   "report.subtitle": "Ajude a achar bugs: mande o log do larp para os mantenedores e cole o ID no Discord.",
   "report.privacyTitle": "O que sai do seu PC, e só se você clicar em Enviar",

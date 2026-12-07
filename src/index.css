@@ -1,30 +1,30 @@
 @import "tailwindcss";
-@import "@fontsource-variable/big-shoulders-display";
-@import "@fontsource-variable/plus-jakarta-sans";
-@import "@fontsource-variable/jetbrains-mono";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
 
 /*
- * "Sunset neon" theme.
- * Performance rules: every effect here is static or runs only on hover/focus.
- * No infinite animations, no backdrop-filter, no fixed-attachment backgrounds
- * that repaint on scroll. The backdrop is one fixed layer painted once.
+ * "Graphite" theme.
+ * One type family (Geist), neutral surfaces, one warm accent used only for the
+ * primary action and the active state. No glow, no gradient text, no blur.
+ * Performance: everything is static; the hero art is painted once.
  */
 :root {
-  --bg-void: #0C0817;
-  --bg-surface: #160F29;
-  --bg-raised: #1D1433;
-  --bg-input: #120C22;
-  --border-subtle: rgba(255, 214, 255, 0.08);
-  --border-strong: rgba(255, 214, 255, 0.16);
-  --ink-primary: #FBF3FF;
-  --ink-muted: #A495BF;
-  --ink-dim: #6B5C86;
-  --neon-pink: #FF4F8B;
-  --neon-pink-hover: #FF6FA3;
-  --neon-cyan: #29E0D2;
-  --sunset-orange: #FFB347;
-  --neon-danger: #FF4D5E;
-  --sunset: linear-gradient(90deg, #FF4F8B 0%, #FF7A59 55%, #FFB347 100%);
+  --bg: #0E0E10;
+  --bg-content: #111113;
+  --surface: #161618;
+  --raised: #1C1C1F;
+  --raised-2: #26262A;
+  --line: rgba(255, 255, 255, 0.07);
+  --line-strong: rgba(255, 255, 255, 0.13);
+  --ink: #EDEDEF;
+  --ink-2: #C4C4CC;
+  --muted: #9A9AA4;
+  --dim: #62626C;
+  --accent: #FF6436;
+  --accent-hover: #FF7A52;
+  --ok: #46C28E;
+  --warn: #E5A93D;
+  --danger: #E5484D;
 }
 
 @layer base {
@@ -34,47 +34,32 @@
     height: 100%;
     margin: 0;
     padding: 0;
-    background-color: var(--bg-void);
-    color: var(--ink-primary);
-    font-family: "Plus Jakarta Sans Variable", "Segoe UI Variable Text", system-ui, -apple-system, sans-serif;
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: "Geist Variable", "Segoe UI Variable Text", system-ui, sans-serif;
     font-size: 13.5px;
-    line-height: 1.45;
+    line-height: 1.5;
+    font-feature-settings: "ss01", "cv11";
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
     overflow: hidden;
   }
 
-  /* One fixed backdrop: sun glow + horizon haze + faint scanlines. Painted once. */
-  body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    background:
-      radial-gradient(700px 360px at 85% -8%, rgba(255, 79, 139, 0.16), transparent 70%),
-      radial-gradient(520px 260px at 100% 0%, rgba(255, 179, 71, 0.10), transparent 70%),
-      radial-gradient(900px 300px at 30% 112%, rgba(41, 224, 210, 0.07), transparent 70%),
-      repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.012) 0 1px, transparent 1px 3px);
-  }
-
-  #root {
-    position: relative;
-    z-index: 1;
-  }
-
   h1, h2, h3, .font-display {
-    font-family: "Big Shoulders Display Variable", "Bahnschrift Condensed", "Bahnschrift", sans-serif;
-    letter-spacing: 0.01em;
-    font-weight: 700;
-  }
-
-  h2 {
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
+    font-family: "Geist Variable", "Segoe UI Variable Display", system-ui, sans-serif;
+    letter-spacing: -0.018em;
+    font-weight: 600;
   }
 
   code, pre, .font-mono {
-    font-family: "JetBrains Mono Variable", "Cascadia Mono", Consolas, monospace;
+    font-family: "Geist Mono Variable", "Cascadia Mono", Consolas, monospace;
+    letter-spacing: 0;
   }
+
+  /* Numbers line up in tables, pills and progress labels. */
+  .tabular { font-variant-numeric: tabular-nums; }
+
+  ::selection { background: rgba(255, 100, 54, 0.35); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -84,140 +69,106 @@
   }
 }
 
-::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
-  background: rgba(164, 149, 191, 0.24);
+  background: rgba(255, 255, 255, 0.10);
   border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.18); background-clip: padding-box; }
+
+/* Page header: plain, tight, no effects. */
+.page-title {
+  font-size: 22px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.022em;
+  color: var(--ink);
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 79, 139, 0.5);
-}
-
-/* Page titles: sunset gradient text. */
-.title-sunset {
-  background: var(--sunset);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-/* Hero dock on the Play page. */
-.cockpit-hero {
+/* Play page banner. Original abstract art: dusk sky, horizon glow and a
+   skyline silhouette (inline SVG). No game assets. Painted once. */
+.hero {
   position: relative;
   overflow: hidden;
+  border-radius: 14px;
+  border: 1px solid var(--line);
   background:
-    radial-gradient(520px 220px at 88% 120%, rgba(255, 122, 89, 0.28), transparent 70%),
-    radial-gradient(600px 260px at 95% -20%, rgba(255, 79, 139, 0.20), transparent 65%),
-    linear-gradient(160deg, #1B1233 0%, #120C22 100%);
+    radial-gradient(120% 70% at 78% 108%, rgba(255, 112, 64, 0.34) 0%, rgba(255, 112, 64, 0) 60%),
+    radial-gradient(80% 60% at 92% 100%, rgba(255, 184, 108, 0.18) 0%, rgba(255, 184, 108, 0) 60%),
+    linear-gradient(180deg, #121521 0%, #1A1726 46%, #2A1C25 78%, #3A2122 100%);
 }
 
-/* Retro sun with horizon stripes, bottom-right of the hero. Static SVG-free CSS. */
-.cockpit-hero::after {
+.hero::before {
+  /* skyline */
   content: "";
   position: absolute;
-  right: 34%;
-  bottom: -118px;
-  width: 190px;
-  height: 190px;
-  border-radius: 50%;
+  inset: auto 0 0 0;
+  height: 40%;
   pointer-events: none;
-  opacity: 0.22;
-  background:
-    repeating-linear-gradient(180deg, transparent 0 14px, var(--bg-void) 14px 18px) bottom / 100% 45% no-repeat,
-    linear-gradient(180deg, #FFB347 0%, #FF7A59 45%, #FF4F8B 100%);
+  opacity: 0.8;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 200' preserveAspectRatio='none'%3E%3Cpath fill='%230E0E10' d='M0 200V150h40v-22h26v34h30V118h22v-20h18v52h34v-40h28v60h20V96h16V70h22v26h14v70h30v-50h40v74h24v-92h18v-30h10v30h18v104h36v-60h28v34h22V88h30v-24h12v24h20v108h34v-72h30v46h26V112h20V80h16v32h18v94h30v-58h44v40h24V100h22v-18h14v18h18v100h30v-48h36v34h28V122h26v58h30v-78h20v-26h12v26h18v94h34v-52h40v40h26v-62h24v66h40v-36h30v42h24v-28h32v34z'/%3E%3C/svg%3E") bottom / 100% 100% no-repeat;
 }
 
-.cockpit-hero > * {
-  position: relative;
-  z-index: 1;
+.hero::after {
+  /* fade into the panel below for legible text */
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(14, 14, 16, 0.72) 0%, rgba(14, 14, 16, 0.25) 55%, rgba(14, 14, 16, 0) 100%);
 }
 
-.launch-cta {
-  background: var(--sunset);
-  color: #1A0B1F;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  box-shadow: 0 8px 24px -8px rgba(255, 79, 139, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.35);
-  transition: box-shadow 160ms ease, filter 160ms ease;
-}
+.hero > * { position: relative; z-index: 1; }
 
-.launch-cta:hover:not(:disabled) {
-  filter: brightness(1.08);
-  box-shadow: 0 0 0 1px rgba(255, 179, 71, 0.5), 0 10px 32px -6px rgba(255, 79, 139, 0.75);
+/* Primary action. Solid accent, quiet depth, clear focus ring. */
+.btn-play {
+  background: var(--accent);
+  color: #1A0D07;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 1px 2px rgba(0, 0, 0, 0.4);
+  transition: background-color 120ms ease, transform 120ms ease;
 }
+.btn-play:hover:not(:disabled) { background: var(--accent-hover); }
+.btn-play:active:not(:disabled) { transform: translateY(1px); }
+.btn-play:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.btn-play:disabled { opacity: 0.4; cursor: not-allowed; }
 
-.launch-cta:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-  box-shadow: none;
-}
-
-/* Cards: dark glass look without blur, sunset hairline on top. */
+/* Cards. */
 .panel-card {
   position: relative;
-  background: linear-gradient(180deg, rgba(29, 20, 51, 0.92) 0%, rgba(22, 15, 41, 0.96) 100%);
-  border: 1px solid var(--border-subtle);
-  border-radius: 14px;
-}
-
-.panel-card::before {
-  content: "";
-  position: absolute;
-  left: 18px;
-  right: 18px;
-  top: -1px;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(255, 79, 139, 0.55), rgba(255, 179, 71, 0.45), transparent);
-  pointer-events: none;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
 }
 
 .field-control {
-  background: var(--bg-input);
-  border: 1px solid var(--border-subtle);
-  color: var(--ink-primary);
+  background: #121214;
+  border: 1px solid var(--line);
+  color: var(--ink);
   border-radius: 8px;
-  transition: border-color 140ms ease, box-shadow 140ms ease;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
 }
-
-.field-control:hover {
-  border-color: var(--border-strong);
-}
-
+.field-control:hover { border-color: var(--line-strong); }
 .field-control:focus {
   outline: none;
-  border-color: var(--neon-pink);
-  box-shadow: 0 0 0 2px rgba(255, 79, 139, 0.22);
+  border-color: rgba(255, 100, 54, 0.7);
+  box-shadow: 0 0 0 3px rgba(255, 100, 54, 0.16);
 }
 
 /* Sidebar navigation. */
 .nav-item-active {
-  background: linear-gradient(90deg, rgba(255, 79, 139, 0.16), rgba(255, 79, 139, 0.02));
-  box-shadow: inset 2px 0 0 #FF4F8B;
-  color: var(--ink-primary);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink);
 }
+.nav-item-active svg { color: var(--accent); }
 
-.nav-item-active svg {
-  color: #FF7A59;
-  filter: drop-shadow(0 0 6px rgba(255, 79, 139, 0.6));
-}
-
-/* Static "live" dot (replaces the old infinite pulse). */
-.live-dot {
-  box-shadow: 0 0 0 3px rgba(255, 79, 139, 0.18), 0 0 10px rgba(255, 79, 139, 0.8);
-}
+.live-dot { box-shadow: 0 0 0 3px rgba(255, 100, 54, 0.18); }
 
 .brand-mark {
-  background: var(--sunset);
-  color: #1A0B1F;
-  box-shadow: 0 0 18px -4px rgba(255, 79, 139, 0.7);
+  background: var(--accent);
+  color: #1A0D07;
 }

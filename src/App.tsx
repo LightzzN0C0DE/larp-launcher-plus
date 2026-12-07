@@ -66,6 +66,14 @@ export function App() {
   const [processStatus, setProcessStatus] = useState<ProcessStatus>(INITIAL_STATUS);
   const [logs, setLogs] = useState<LogLineEvent[]>([]);
   const [lastCrash, setLastCrash] = useState<CrashDiagnosis | null>(null);
+  // True after a run that ended in a crash: the app opens Diagnostics and
+  // suggests sending the log report.
+  const [crashed, setCrashed] = useState(false);
+  const mainRef = useRef<HTMLElement>(null);
+  // Every page opens at its top (a crash must show the report card first).
+  useEffect(() => {
+    mainRef.current?.scrollTo({ top: 0 });
+  }, [page]);
 
   const [releases, setReleases] = useState<ReleaseInfo[]>([]);
   const [checkingReleases, setCheckingReleases] = useState(false);
@@ -129,6 +137,12 @@ export function App() {
           setLogs(disk.map((line) => ({ line, level: "info", timestamp: "" })));
         }
         setLastCrash(crash);
+        // Light mode rebuilds this window after the game exits: a crash from
+        // that run arrives here, not through the event below.
+        if (crash || isCrashExit(st)) {
+          setCrashed(true);
+          setPage("diagnostics");
+        }
         await refreshHealthAndBuild();
       } catch (e) {
         notify("error", `Falha ao inicializar launcher: ${String(e)}`);
@@ -184,11 +198,17 @@ export function App() {
         // Sync settings.ini / menu_style.ini / controls.ini edited in-game via F10 or Alt+Enter (#1422)
         if (wasRunning && !ev.payload.running) {
           void reloadNativeAndControls();
+          if (isCrashExit(ev.payload)) {
+            setCrashed(true);
+            setPage("diagnostics");
+          }
         }
       });
       const u3 = await listen<CrashDiagnosis>("larp-crash-diagnosis", (ev) => {
         if (!active) return;
         setLastCrash(ev.payload);
+        setCrashed(true);
+        setPage("diagnostics");
         notify("error", `LARP encerrou com erro (${ev.payload.hexCode}). Veja o diagnóstico.`);
       });
       const u4 = await listen<UpdateProgressEvent>("larp-update-progress", (ev) => {
@@ -249,6 +269,7 @@ export function App() {
   const handleLaunch = async (preloadOnly: boolean) => {
     try {
       setLastCrash(null);
+      setCrashed(false);
       setLogs([]);
       const st = await api.startGame(preloadOnly);
       setProcessStatus(st);
@@ -424,7 +445,7 @@ export function App() {
 
   if (!config || !nativeSettings || !controls) {
     return (
-      <div className="flex h-screen items-center justify-center bg-[#0F0916] font-mono text-xs text-[#9883B0]">
+      <div className="flex h-screen items-center justify-center bg-[#0E0E10] font-mono text-xs text-[#9A9AA4]">
         Inicializando LARP Launcher...
       </div>
     );
@@ -432,7 +453,7 @@ export function App() {
 
   return (
     <I18nProvider lang={config.uiLanguage} setLang={handleSetLang}>
-      <div className="flex h-screen w-screen overflow-hidden bg-[#0F0916] text-[#F4F0F8]">
+      <div className="flex h-screen w-screen overflow-hidden bg-[#0E0E10] text-[#EDEDEF]">
         <Sidebar
           active={page}
           onSelect={setPage}
@@ -442,7 +463,7 @@ export function App() {
           healthErrors={healthErrors}
         />
 
-        <main className="flex-1 overflow-y-auto px-6 py-5 lg:px-8 lg:py-6">
+        <main ref={mainRef} className="flex-1 overflow-y-auto bg-[#111113] px-7 py-6 lg:px-9 lg:py-8">
           <div className="mx-auto max-w-[1160px]">
             {page === "dashboard" && (
               <DashboardPage
@@ -529,6 +550,7 @@ export function App() {
                 processStatus={processStatus}
                 logs={logs}
                 lastCrash={lastCrash}
+                crashed={crashed}
                 onUpdateConfig={handleUpdateConfig}
                 onClearLogs={() => setLogs([])}
                 onReloadDiskLog={handleReloadDiskLog}
@@ -548,4 +570,11 @@ export function App() {
       </div>
     </I18nProvider>
   );
+}
+
+/** Exit codes that mean a crash: NTSTATUS errors/exceptions (0x80000000 and
+ *  up, negative as i32). A stop by the player (taskkill) exits with 1. */
+function isCrashExit(st: ProcessStatus): boolean {
+  const code = st.lastExitCode;
+  return !st.running && code !== null && code !== undefined && (code < 0 || code >= 0x80000000);
 }

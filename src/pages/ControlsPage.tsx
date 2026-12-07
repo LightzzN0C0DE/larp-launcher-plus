@@ -196,14 +196,14 @@ export function ControlsPage({
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="title-sunset font-display text-2xl font-bold">{t("controls.title")}</h2>
-          <p className="text-xs text-[#9883B0]">{t("controls.subtitle")}</p>
+          <h2 className="page-title">{t("controls.title")}</h2>
+          <p className="mt-1 text-[13px] text-[#84848E]">{t("controls.subtitle")}</p>
         </div>
         <button
           type="button"
           onClick={handleSave}
           disabled={saving}
-          className="inline-flex items-center gap-2 rounded-lg bg-[#FF4F8B] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#FF6FA3]"
+          className="inline-flex items-center gap-2 rounded-lg bg-[#FF6436] px-4 py-2 text-xs font-semibold text-[#1A0D07] transition hover:bg-[#FF7A52]"
         >
           <Save className="h-3.5 w-3.5" />
           {saving ? "..." : t("common.save")}
@@ -394,7 +394,7 @@ export function ControlsPage({
               <TextField
                 label="Cor da Barra de Luz (Lightbar)"
                 badge="LARP_DS_LIGHTBAR"
-                placeholder="vazio = dinâmico | off | red | #FF0080"
+                placeholder="vazio = dinâmico | off | red | #FF6436"
                 value={draftCfg.envOptions.dsLightbar}
                 onChange={(v) =>
                   setDraftCfg((p) => ({ ...p, envOptions: { ...p.envOptions, dsLightbar: v } }))
@@ -413,8 +413,8 @@ export function ControlsPage({
                     }
                     className={`rounded-md border px-2 py-1.5 font-mono text-[10.5px] ${
                       draftCfg.envOptions.dsLightbar === preset
-                        ? "border-[#FF4F8B] bg-[#FF4F8B]/20 text-white"
-                        : "border-white/10 bg-[#160D20] text-[#9883B0] hover:text-white"
+                        ? "border-[#FF6436] bg-[#FF6436]/20 text-white"
+                        : "border-white/10 bg-[#161618] text-[#9A9AA4] hover:text-white"
                     }`}
                   >
                     {preset || "dyn"}
@@ -453,32 +453,32 @@ export function ControlsPage({
             <button
               type="button"
               onClick={() => loadPreset("modern")}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#211330] px-3 py-1.5 text-xs font-medium text-[#ECE3F7] hover:bg-[#2F1C44]"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#1C1C1F] px-3 py-1.5 text-xs font-medium text-[#EDEDEF] hover:bg-[#26262A]"
             >
-              <Keyboard className="h-3.5 w-3.5 text-[#29E0D2]" />
+              <Keyboard className="h-3.5 w-3.5 text-[#46C28E]" />
               {t("controls.presetModern")}
             </button>
             <button
               type="button"
               onClick={() => loadPreset("classic")}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#211330] px-3 py-1.5 text-xs font-medium text-[#ECE3F7] hover:bg-[#2F1C44]"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#1C1C1F] px-3 py-1.5 text-xs font-medium text-[#EDEDEF] hover:bg-[#26262A]"
             >
-              <Sparkles className="h-3.5 w-3.5 text-[#FFB347]" />
+              <Sparkles className="h-3.5 w-3.5 text-[#E5A93D]" />
               {t("controls.presetClassic")}
             </button>
           </div>
         }
       >
         {capturingKey && (
-          <div className="mb-4 flex items-center justify-between rounded-xl border border-[#FF4F8B]/50 bg-[#FF4F8B]/15 px-4 py-3 text-xs font-semibold text-white">
+          <div className="mb-4 flex items-center justify-between rounded-xl border border-[#FF6436]/50 bg-[#FF6436]/15 px-4 py-3 text-xs font-semibold text-white">
             <span className="flex items-center gap-2">
-              <Gamepad2 className="h-4 w-4 animate-pulse text-[#FF4F8B]" />
+              <Gamepad2 className="h-4 w-4 animate-pulse text-[#FF6436]" />
               {t("controls.capturePrompt")} ({capturingKey})
             </span>
             <button
               type="button"
               onClick={() => setCapturingKey(null)}
-              className="rounded px-2 py-0.5 text-[#FFD3CA] hover:bg-white/10"
+              className="rounded px-2 py-0.5 text-[#F5D0C5] hover:bg-white/10"
             >
               <X className="h-4 w-4" />
             </button>
@@ -488,7 +488,7 @@ export function ControlsPage({
         <div className="space-y-5">
           {BINDING_GROUPS.map((group) => (
             <div key={group.title}>
-              <h4 className="mb-2.5 text-xs font-semibold tracking-wide text-[#9883B0] uppercase">
+              <h4 className="mb-2.5 text-xs font-semibold text-[#9A9AA4]">
                 {group.title}
               </h4>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -498,9 +498,9 @@ export function ControlsPage({
                   return (
                     <div
                       key={key}
-                      className="flex items-center justify-between gap-2 rounded-lg border border-white/[0.06] bg-[#160D20]/85 px-3 py-2"
+                      className="flex items-center justify-between gap-2 rounded-lg border border-white/[0.06] bg-[#161618]/85 px-3 py-2"
                     >
-                      <span className="truncate text-xs text-[#D8CBE7]" title={key}>
+                      <span className="truncate text-xs text-[#C4C4CC]" title={key}>
                         {label}
                       </span>
                       <div className="flex items-center gap-1">
@@ -509,10 +509,10 @@ export function ControlsPage({
                           onClick={() => setCapturingKey(key)}
                           className={`min-w-[82px] rounded-md border px-2.5 py-1 font-mono text-[11px] font-semibold transition ${
                             active
-                              ? "border-[#FF4F8B] bg-[#FF4F8B]/25 text-white"
+                              ? "border-[#FF6436] bg-[#FF6436]/25 text-white"
                               : val
-                              ? "border-white/12 bg-[#251637] text-[#F4F0F8] hover:border-[#FF4F8B]/50"
-                              : "border-dashed border-white/10 bg-transparent text-[#6E5788] hover:text-[#A894BF]"
+                              ? "border-white/12 bg-[#1C1C1F] text-[#EDEDEF] hover:border-[#FF6436]/50"
+                              : "border-dashed border-white/10 bg-transparent text-[#62626C] hover:text-[#9A9AA4]"
                           }`}
                         >
                           {active ? "..." : val || "Livre"}
@@ -528,7 +528,7 @@ export function ControlsPage({
                               }))
                             }
                             title="Limpar tecla"
-                            className="rounded p-1 text-[#715A8B] hover:text-[#FF4D5E]"
+                            className="rounded p-1 text-[#62626C] hover:text-[#E5484D]"
                           >
                             <X className="h-3 w-3" />
                           </button>

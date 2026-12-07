@@ -75,14 +75,14 @@ export function UpdaterPage({
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="title-sunset font-display text-2xl font-bold">{t("updater.title")}</h2>
-          <p className="text-xs text-[#9883B0]">{t("updater.subtitle")}</p>
+          <h2 className="page-title">{t("updater.title")}</h2>
+          <p className="mt-1 text-[13px] text-[#84848E]">{t("updater.subtitle")}</p>
         </div>
         <button
           type="button"
           onClick={onCheckReleases}
           disabled={checking}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#FF4F8B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#FF6FA3] disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[#FF6436] px-4 py-2 text-xs font-semibold text-[#1A0D07] hover:bg-[#FF7A52] disabled:opacity-50"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${checking ? "animate-spin" : ""}`} />
           {t("updater.checkNow")}
@@ -101,20 +101,20 @@ export function UpdaterPage({
               {build.builtUtc && <StatusPill tone="neutral">{build.builtUtc}</StatusPill>}
             </div>
             {build.commit && (
-              <div className="text-[11px] text-[#9883B0]">
-                Commit: <span className="text-[#D8CBE7]">{build.commit.slice(0, 12)}</span>
+              <div className="text-[11px] text-[#9A9AA4]">
+                Commit: <span className="text-[#C4C4CC]">{build.commit.slice(0, 12)}</span>
               </div>
             )}
             {build.sha256 && (
-              <div className="truncate text-[11px] text-[#9883B0]" title={build.sha256}>
-                larp.exe SHA-256: <span className="text-[#D8CBE7]">{build.sha256}</span>
+              <div className="truncate text-[11px] text-[#9A9AA4]" title={build.sha256}>
+                larp.exe SHA-256: <span className="text-[#C4C4CC]">{build.sha256}</span>
               </div>
             )}
           </div>
         </SectionCard>
 
         <SectionCard title={t("updater.channel")} className="lg:col-span-5">
-          <div className="grid grid-cols-3 gap-1.5 rounded-lg bg-[#0F0916] p-1">
+          <div className="grid grid-cols-3 gap-1.5 rounded-lg bg-[#0E0E10] p-1">
             {(
               [
                 ["auto", "Auto"],
@@ -128,17 +128,17 @@ export function UpdaterPage({
                 onClick={() => onUpdateConfig({ ...config, updateChannel: ch })}
                 className={`rounded-md py-1.5 font-mono text-[11px] font-semibold transition ${
                   config.updateChannel === ch
-                    ? "bg-[#28183A] text-white ring-1 ring-[#29E0D2]/45"
-                    : "text-[#8A74A4] hover:text-[#D8CBE7]"
+                    ? "bg-[#26262A] text-white ring-1 ring-[#46C28E]/45"
+                    : "text-[#84848E] hover:text-[#C4C4CC]"
                 }`}
               >
                 {label}
               </button>
             ))}
           </div>
-          <p className="mt-2 text-[11px] text-[#9883B0]">
+          <p className="mt-2 text-[11px] text-[#9A9AA4]">
             Canal ativo agora:{" "}
-            <span className="font-mono font-semibold text-[#29E0D2]">
+            <span className="font-mono font-semibold text-[#46C28E]">
               {effectiveChannel === "amd" ? "Windows AMD Radeon" : "Windows NVIDIA"}
             </span>
           </p>
@@ -152,7 +152,7 @@ export function UpdaterPage({
           subtitle={updateProgress.message}
         >
           <div className="space-y-2">
-            <div className="flex items-center justify-between font-mono text-xs text-[#D8CBE7]">
+            <div className="flex items-center justify-between font-mono text-xs text-[#C4C4CC]">
               <span className="uppercase">{updateProgress.stage}</span>
               <span>
                 {updateProgress.totalBytes > 0
@@ -165,10 +165,10 @@ export function UpdaterPage({
               <div
                 className={`h-full rounded-full transition-all duration-200 ${
                   updateProgress.stage === "done"
-                    ? "bg-[#29E0D2]"
+                    ? "bg-[#46C28E]"
                     : updateProgress.stage === "error"
-                    ? "bg-[#FF4D5E]"
-                    : "bg-[#FF4F8B]"
+                    ? "bg-[#E5484D]"
+                    : "bg-[#FF6436]"
                 }`}
                 style={{ width: `${Math.min(100, Math.max(3, updateProgress.percent))}%` }}
               />
@@ -181,7 +181,7 @@ export function UpdaterPage({
       <div className="space-y-3">
         {matchingReleases.length === 0 && !checking && (
           <SectionCard title="Nenhuma release listada">
-            <p className="text-xs text-[#9883B0]">
+            <p className="text-xs text-[#9A9AA4]">
               Clique em "Verificar Releases" para consultar o GitHub (com fallback automático no Codeberg).
             </p>
           </SectionCard>
@@ -213,7 +213,7 @@ export function UpdaterPage({
               <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="font-display text-base font-bold text-[#F4F0F8]">
+                    <h3 className="font-display text-base font-bold text-[#EDEDEF]">
                       {rel.name || rel.tagName}
                     </h3>
                     <StatusPill tone={idx === 0 ? "ok" : "neutral"}>{rel.tagName}</StatusPill>
@@ -228,7 +228,7 @@ export function UpdaterPage({
                     </StatusPill>
                     <StatusPill tone="neutral">{rel.source}</StatusPill>
                   </div>
-                  <div className="font-mono text-[11px] text-[#8A74A4]">
+                  <div className="font-mono text-[11px] text-[#84848E]">
                     Publicado em {rel.publishedAt.replace("T", " ").replace("Z", " UTC")}
                   </div>
                 </div>
@@ -239,7 +239,7 @@ export function UpdaterPage({
                       type="button"
                       disabled={isInstalling || processStatus.running}
                       onClick={() => onInstallAsset(updateAsset)}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#FF4F8B] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#FF6FA3] disabled:opacity-40"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#FF6436] px-3.5 py-2 text-xs font-semibold text-[#1A0D07] hover:bg-[#FF7A52] disabled:opacity-40"
                     >
                       <DownloadCloud className="h-3.5 w-3.5" />
                       {t("updater.installUpdate")} ({formatBytes(updateAsset.sizeBytes)})
@@ -250,16 +250,16 @@ export function UpdaterPage({
                       type="button"
                       disabled={isInstalling || processStatus.running}
                       onClick={() => onInstallAsset(fullAsset)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.12] bg-[#231434] px-3 py-2 text-xs font-medium text-[#ECE3F7] hover:bg-[#311D47] disabled:opacity-40"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.12] bg-[#1C1C1F] px-3 py-2 text-xs font-medium text-[#EDEDEF] hover:bg-[#26262A] disabled:opacity-40"
                     >
-                      <Package className="h-3.5 w-3.5 text-[#29E0D2]" />
+                      <Package className="h-3.5 w-3.5 text-[#46C28E]" />
                       FULL ({formatBytes(fullAsset.sizeBytes)})
                     </button>
                   )}
                   <button
                     type="button"
                     onClick={() => api.openExternalUrl(rel.htmlUrl)}
-                    className="rounded-lg border border-white/[0.08] p-2 text-[#9883B0] hover:text-white"
+                    className="rounded-lg border border-white/[0.08] p-2 text-[#9A9AA4] hover:text-white"
                     title="Abrir release no navegador"
                   >
                     <ExternalLink className="h-3.5 w-3.5" />
@@ -268,15 +268,15 @@ export function UpdaterPage({
               </div>
 
               {rel.shaderCacheImpact === "FULL" && (
-                <div className="mt-3 flex items-center gap-2 rounded-lg border border-[#FFB347]/30 bg-[#FFB347]/10 px-3 py-2 text-xs text-[#FFB347]">
+                <div className="mt-3 flex items-center gap-2 rounded-lg border border-[#E5A93D]/30 bg-[#E5A93D]/10 px-3 py-2 text-xs text-[#E5A93D]">
                   <AlertTriangle className="h-4 w-4 shrink-0" />
                   Shader Cache Impact: FULL — a primeira execução após atualizar recompilará os shaders (os saves permanecem seguros).
                 </div>
               )}
 
               {(updateAsset?.sha256 || fullAsset?.sha256) && (
-                <div className="mt-2.5 flex items-center gap-1.5 font-mono text-[10.5px] text-[#8D76A7]">
-                  <ShieldCheck className="h-3.5 w-3.5 text-[#29E0D2]" />
+                <div className="mt-2.5 flex items-center gap-1.5 font-mono text-[10.5px] text-[#84848E]">
+                  <ShieldCheck className="h-3.5 w-3.5 text-[#46C28E]" />
                   Verificação automática de SHA-256 disponível para este pacote.
                 </div>
               )}
@@ -285,12 +285,12 @@ export function UpdaterPage({
                 <button
                   type="button"
                   onClick={() => setExpandedTag(expanded ? null : rel.tagName)}
-                  className="text-xs font-medium text-[#29E0D2] hover:underline"
+                  className="text-xs font-medium text-[#46C28E] hover:underline"
                 >
                   {expanded ? "Ocultar notas da versão" : "Ver notas da versão"}
                 </button>
                 {expanded && (
-                  <pre className="mt-2 max-h-60 overflow-y-auto whitespace-pre-wrap rounded-lg border border-white/[0.06] bg-[#0E0815] p-3 font-sans text-xs leading-relaxed text-[#C7B5DB]">
+                  <pre className="mt-2 max-h-60 overflow-y-auto whitespace-pre-wrap rounded-lg border border-white/[0.06] bg-[#0E0E10] p-3 font-sans text-xs leading-relaxed text-[#C4C4CC]">
                     {rel.body}
                   </pre>
                 )}
