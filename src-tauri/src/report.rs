@@ -78,6 +78,7 @@ pub struct ReportSent {
 pub fn prepare_report(
     cfg: &LauncherConfig,
     last_crash: Option<&CrashDiagnosis>,
+    last_exit_code: Option<i32>,
     note: &str,
 ) -> Result<ReportPreview> {
     let scrubber = Scrubber::from_environment(cfg);
@@ -120,11 +121,11 @@ pub fn prepare_report(
         os: sysinfo::System::long_os_version().unwrap_or_default(),
         gpus,
         ram_gb: sys.total_memory() / (1024 * 1024 * 1024),
-        last_exit_code: cfg.last_exit_code,
+        last_exit_code: last_exit_code.or(cfg.last_exit_code),
         crash_summary: scrubber.scrub(&crash_summary),
         crash_log_excerpt: scrubber.scrub(&crash_log_excerpt),
         note: scrubber.scrub(&note),
-        launcher_settings: scrubber.scrub(&launcher_settings_json(cfg)),
+        launcher_settings: launcher_settings_json(cfg, &scrubber),
         log_excerpt: scrubber.scrub(&log_excerpt),
     };
     let json = serde_json::to_string_pretty(&payload)?;
@@ -174,8 +175,8 @@ pub async fn send_report(cfg: &LauncherConfig, reviewed_json: &str) -> Result<Re
     Ok(ReportSent { id })
 }
 
-fn launcher_settings_json(cfg: &LauncherConfig) -> String {
-    let v = serde_json::json!({
+fn launcher_settings_json(cfg: &LauncherConfig, scrubber: &Scrubber) -> String {
+    let mut v = serde_json::json!({
         "console_profile": cfg.console_profile,
         "input_preset": cfg.input_preset,
         "update_channel": cfg.update_channel,
@@ -187,6 +188,17 @@ fn launcher_settings_json(cfg: &LauncherConfig) -> String {
         // Only the names of custom variables, never their values.
         "custom_env_keys": cfg.custom_env.keys().collect::<Vec<_>>(),
     });
+    // Scrub each string value before encoding: paths inside JSON are escaped
+    // (`D:\\x`) and would slip past a scrub of the encoded text.
+    fn walk(v: &mut serde_json::Value, s: &Scrubber) {
+        match v {
+            serde_json::Value::String(t) => *t = s.scrub(t),
+            serde_json::Value::Array(a) => a.iter_mut().for_each(|x| walk(x, s)),
+            serde_json::Value::Object(o) => o.values_mut().for_each(|x| walk(x, s)),
+            _ => {}
+        }
+    }
+    walk(&mut v, scrubber);
     serde_json::to_string(&v).unwrap_or_default()
 }
 
@@ -245,7 +257,7 @@ impl Scrubber {
         let mut literals: Vec<(String, String)> = Vec::new();
         let mut push = |value: &str, label: &str| {
             let v = value.trim().trim_end_matches(['\\', '/']);
-            if v.len() >= 3 {
+            if v.len() >= 2 {
                 literals.push((v.to_owned(), label.to_owned()));
             }
         };
@@ -260,10 +272,18 @@ impl Scrubber {
             if ENV_KEEP.contains(&ku.as_str()) || ku.starts_with("LARP_") || ku == "PATH" {
                 continue;
             }
-            if v.contains(';') || v.len() < 4 {
-                continue; // lists like PATH; tiny values cause false positives
-            }
-            push(&v, &format!("<env:{ku}>"));
+            // Names of the player and the PC: scrub even when short.
+            let label = match ku.as_str() {
+                "USERNAME" | "USERDOMAIN" | "USERDOMAIN_ROAMINGPROFILE" => "<user>",
+                "COMPUTERNAME" | "LOGONSERVER" => "<pc>",
+                _ => {
+                    if !looks_personal(&v) {
+                        continue;
+                    }
+                    "<env>"
+                }
+            };
+            push(&v, label);
         }
         for v in &cfg.custom_env {
             push(v.1, "<custom-env>");
@@ -295,8 +315,42 @@ impl Scrubber {
     }
 }
 
+/// Env values worth scrubbing: paths and long free text. Flags, numbers and
+/// short generic words ("true", "1", "auto") are not personal and would
+/// corrupt the log and the settings JSON if replaced.
+fn looks_personal(v: &str) -> bool {
+    let v = v.trim();
+    if v.contains(';') {
+        return false; // lists like PATH
+    }
+    if v.contains('\\') || v.contains('/') {
+        return v.len() >= 4;
+    }
+    let generic = ["true", "false", "yes", "no", "on", "off", "auto", "default", "none", "null"];
+    if generic.iter().any(|g| v.eq_ignore_ascii_case(g)) {
+        return false;
+    }
+    if v.chars().all(|c| c.is_ascii_digit() || matches!(c, '.' | '-' | '_' | 'x')) {
+        return false;
+    }
+    v.len() >= 8
+}
+
+/// Case-insensitive replace. Values that are not paths only match whole words,
+/// so a value never eats part of a longer word.
 fn replace_ci(haystack: &str, needle: &str, rep: &str) -> String {
-    let re = match Regex::new(&format!("(?i){}", regex::escape(needle))) {
+    let is_path = needle.contains('\\') || needle.contains('/') || needle.contains(':');
+    let body = regex::escape(needle);
+    let word = |c: Option<char>| c.is_some_and(|c| c.is_alphanumeric() || c == '_');
+    let pattern = if is_path {
+        format!("(?i){body}")
+    } else {
+        // \b only where the value itself starts/ends with a word character.
+        let pre = if word(needle.chars().next()) { r"\b" } else { "" };
+        let post = if word(needle.chars().last()) { r"\b" } else { "" };
+        format!("(?i){pre}{body}{post}")
+    };
+    let re = match Regex::new(&pattern) {
         Ok(r) => r,
         Err(_) => return haystack.to_owned(),
     };
@@ -305,7 +359,39 @@ fn replace_ci(haystack: &str, needle: &str, rep: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn generic_env_values_are_not_scrubbed() {
+        assert!(!super::looks_personal("true"));
+        assert!(!super::looks_personal("false"));
+        assert!(!super::looks_personal("1"));
+        assert!(!super::looks_personal("12.5"));
+        assert!(!super::looks_personal("auto"));
+        assert!(super::looks_personal(r"D:\Games\Someone"));
+        assert!(super::looks_personal("some-long-token-value"));
+        // whole-word match for non-path literals
+        assert_eq!(super::replace_ci("bob bobby", "bob", "<user>"), "<user> bobby");
+        assert_eq!(super::replace_ci("{\"a\":true}", "bob", "<user>"), "{\"a\":true}");
+    }
+
     use super::*;
+
+    #[test]
+    fn flag_env_values_keep_settings_json_valid() {
+        std::env::set_var("ZZ_TEST_FLAG_ON", "true");
+        std::env::set_var("ZZ_TEST_FLAG_OFF", "false");
+        std::env::set_var("ZZ_TEST_SECRET_DIR", r"D:\Private\Place");
+        let s = Scrubber::from_environment(&LauncherConfig::default());
+        let out = s.scrub(r#"{"a":true,"b":false,"dir":"D:\\Private\\Place"} raw D:\Private\Place\x"#);
+        assert!(out.starts_with(r#"{"a":true,"b":false,"#), "{out}");
+        assert!(!out.contains("ZZ_TEST"), "{out}");
+        assert!(!out.contains(r"D:\Private\Place"), "{out}");
+        // Paths in the settings JSON are scrubbed before encoding.
+        let mut cfg = LauncherConfig::default();
+        cfg.env_options.streamline_dir = r"D:\Private\Place\sl".into();
+        let json = launcher_settings_json(&cfg, &s);
+        assert!(serde_json::from_str::<serde_json::Value>(&json).is_ok(), "{json}");
+        assert!(!json.contains("Private"), "{json}");
+    }
 
     #[test]
     fn scrubs_paths_names_and_env() {

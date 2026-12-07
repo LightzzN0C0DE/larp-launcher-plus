@@ -323,9 +323,12 @@ async fn prepare_log_report(
     note: Option<String>,
 ) -> Result<report::ReportPreview, String> {
     let cfg = state.config.lock().unwrap().clone();
-    let crash = state.runtime.lock().unwrap().last_crash.clone();
+    let (crash, exit_code) = {
+        let rt = state.runtime.lock().unwrap();
+        (rt.last_crash.clone(), rt.last_exit_code)
+    };
     tokio::task::spawn_blocking(move || {
-        report::prepare_report(&cfg, crash.as_ref(), note.as_deref().unwrap_or("")).map_err(err_str)
+        report::prepare_report(&cfg, crash.as_ref(), exit_code, note.as_deref().unwrap_or("")).map_err(err_str)
     })
     .await
     .map_err(|e| e.to_string())?
