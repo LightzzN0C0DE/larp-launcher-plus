@@ -196,14 +196,14 @@ export function ControlsPage({
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-xl font-bold text-[#F1F3F7]">{t("controls.title")}</h2>
-          <p className="text-xs text-[#8B95A8]">{t("controls.subtitle")}</p>
+          <h2 className="title-sunset font-display text-2xl font-bold">{t("controls.title")}</h2>
+          <p className="text-xs text-[#9883B0]">{t("controls.subtitle")}</p>
         </div>
         <button
           type="button"
           onClick={handleSave}
           disabled={saving}
-          className="inline-flex items-center gap-2 rounded-lg bg-[#F06449] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#FF765B]"
+          className="inline-flex items-center gap-2 rounded-lg bg-[#FF4F8B] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#FF6FA3]"
         >
           <Save className="h-3.5 w-3.5" />
           {saving ? "..." : t("common.save")}
@@ -413,8 +413,8 @@ export function ControlsPage({
                     }
                     className={`rounded-md border px-2 py-1.5 font-mono text-[10.5px] ${
                       draftCfg.envOptions.dsLightbar === preset
-                        ? "border-[#F06449] bg-[#F06449]/20 text-white"
-                        : "border-white/10 bg-[#0F141E] text-[#8B95A8] hover:text-white"
+                        ? "border-[#FF4F8B] bg-[#FF4F8B]/20 text-white"
+                        : "border-white/10 bg-[#160D20] text-[#9883B0] hover:text-white"
                     }`}
                   >
                     {preset || "dyn"}
@@ -453,26 +453,26 @@ export function ControlsPage({
             <button
               type="button"
               onClick={() => loadPreset("modern")}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#171E2C] px-3 py-1.5 text-xs font-medium text-[#E5EBF5] hover:bg-[#212B3F]"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#211330] px-3 py-1.5 text-xs font-medium text-[#ECE3F7] hover:bg-[#2F1C44]"
             >
-              <Keyboard className="h-3.5 w-3.5 text-[#2EC4B6]" />
+              <Keyboard className="h-3.5 w-3.5 text-[#29E0D2]" />
               {t("controls.presetModern")}
             </button>
             <button
               type="button"
               onClick={() => loadPreset("classic")}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#171E2C] px-3 py-1.5 text-xs font-medium text-[#E5EBF5] hover:bg-[#212B3F]"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#211330] px-3 py-1.5 text-xs font-medium text-[#ECE3F7] hover:bg-[#2F1C44]"
             >
-              <Sparkles className="h-3.5 w-3.5 text-[#F4B942]" />
+              <Sparkles className="h-3.5 w-3.5 text-[#FFB347]" />
               {t("controls.presetClassic")}
             </button>
           </div>
         }
       >
         {capturingKey && (
-          <div className="mb-4 flex items-center justify-between rounded-xl border border-[#F06449]/50 bg-[#F06449]/15 px-4 py-3 text-xs font-semibold text-white">
+          <div className="mb-4 flex items-center justify-between rounded-xl border border-[#FF4F8B]/50 bg-[#FF4F8B]/15 px-4 py-3 text-xs font-semibold text-white">
             <span className="flex items-center gap-2">
-              <Gamepad2 className="h-4 w-4 animate-pulse text-[#F06449]" />
+              <Gamepad2 className="h-4 w-4 animate-pulse text-[#FF4F8B]" />
               {t("controls.capturePrompt")} ({capturingKey})
             </span>
             <button
@@ -488,7 +488,7 @@ export function ControlsPage({
         <div className="space-y-5">
           {BINDING_GROUPS.map((group) => (
             <div key={group.title}>
-              <h4 className="mb-2.5 text-xs font-semibold tracking-wide text-[#8B95A8] uppercase">
+              <h4 className="mb-2.5 text-xs font-semibold tracking-wide text-[#9883B0] uppercase">
                 {group.title}
               </h4>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -498,9 +498,9 @@ export function ControlsPage({
                   return (
                     <div
                       key={key}
-                      className="flex items-center justify-between gap-2 rounded-lg border border-white/[0.06] bg-[#0F141E]/85 px-3 py-2"
+                      className="flex items-center justify-between gap-2 rounded-lg border border-white/[0.06] bg-[#160D20]/85 px-3 py-2"
                     >
-                      <span className="truncate text-xs text-[#CFD6E3]" title={key}>
+                      <span className="truncate text-xs text-[#D8CBE7]" title={key}>
                         {label}
                       </span>
                       <div className="flex items-center gap-1">
@@ -509,10 +509,10 @@ export function ControlsPage({
                           onClick={() => setCapturingKey(key)}
                           className={`min-w-[82px] rounded-md border px-2.5 py-1 font-mono text-[11px] font-semibold transition ${
                             active
-                              ? "border-[#F06449] bg-[#F06449]/25 text-white"
+                              ? "border-[#FF4F8B] bg-[#FF4F8B]/25 text-white"
                               : val
-                              ? "border-white/12 bg-[#1A2233] text-[#F1F3F7] hover:border-[#F06449]/50"
-                              : "border-dashed border-white/10 bg-transparent text-[#606B7F] hover:text-[#9BA5B8]"
+                              ? "border-white/12 bg-[#251637] text-[#F4F0F8] hover:border-[#FF4F8B]/50"
+                              : "border-dashed border-white/10 bg-transparent text-[#6E5788] hover:text-[#A894BF]"
                           }`}
                         >
                           {active ? "..." : val || "Livre"}
@@ -528,7 +528,7 @@ export function ControlsPage({
                               }))
                             }
                             title="Limpar tecla"
-                            className="rounded p-1 text-[#636E82] hover:text-[#E84855]"
+                            className="rounded p-1 text-[#715A8B] hover:text-[#FF4D5E]"
                           >
                             <X className="h-3 w-3" />
                           </button>

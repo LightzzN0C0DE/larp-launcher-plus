@@ -43,18 +43,17 @@ export function Sidebar({
   const { t, lang, setLang } = useI18n();
 
   return (
-    <aside className="flex h-full w-[228px] shrink-0 flex-col border-r border-white/[0.07] bg-[#090C11] select-none">
+    <aside className="flex h-full w-[228px] shrink-0 flex-col border-r border-white/[0.07] bg-[#0A0614]/90 select-none">
       {/* Brand header */}
       <div className="flex items-center gap-3 border-b border-white/[0.06] px-4 py-4">
-        <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#F06449]/35 bg-gradient-to-br from-[#1C2433] to-[#0E131D]">
-          <span className="font-display text-base font-bold text-[#F1F3F7]">L</span>
-          <span className="absolute right-1.5 bottom-1.5 h-1.5 w-1.5 rounded-full bg-[#F06449]" />
+        <div className="brand-mark flex h-9 w-9 shrink-0 items-center justify-center rounded-lg">
+          <span className="font-display text-xl font-black">L</span>
         </div>
         <div className="min-w-0">
-          <div className="font-display text-sm font-bold tracking-tight text-[#F1F3F7]">
-            {t("app.name")}
+          <div className="font-display text-sm font-bold tracking-tight text-[#F4F0F8]">
+            {t("app.name")} <span className="title-sunset">Plus</span>
           </div>
-          <div className="truncate font-mono text-[10.5px] text-[#7D879B]">
+          <div className="truncate font-mono text-[10.5px] text-[#8A74A4]">
             {build.version ? `${build.version} · ${build.channel}` : t("app.subtitle")}
           </div>
         </div>
@@ -72,30 +71,27 @@ export function Sidebar({
               onClick={() => onSelect(item.id)}
               className={`group relative flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[13px] font-medium transition ${
                 isActive
-                  ? "bg-[#161D2B] text-[#F1F3F7]"
-                  : "text-[#8B95A8] hover:bg-white/[0.03] hover:text-[#D5DCE8]"
+                  ? "nav-item-active"
+                  : "text-[#9883B0] hover:bg-white/[0.03] hover:text-[#DED2EB]"
               }`}
             >
-              {isActive && (
-                <span className="absolute top-1.5 bottom-1.5 left-0 w-[3px] rounded-r-full bg-[#F06449]" />
-              )}
               <Icon
                 className={`h-4 w-4 shrink-0 ${
-                  isActive ? "text-[#F06449]" : "text-[#6B758A] group-hover:text-[#A5AFC2]"
+                  isActive ? "text-[#FF4F8B]" : "text-[#796194] group-hover:text-[#B29EC9]"
                 }`}
               />
               <span className="flex-1 truncate">{t(item.labelKey)}</span>
 
               {item.id === "dashboard" && healthErrors > 0 && (
-                <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-[#E84855]/20 px-1 font-mono text-[10px] text-[#E84855]">
+                <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-[#FF4D5E]/20 px-1 font-mono text-[10px] text-[#FF4D5E]">
                   {healthErrors}
                 </span>
               )}
               {item.id === "updater" && hasUpdate && (
-                <span className="h-2 w-2 rounded-full bg-[#2EC4B6]" />
+                <span className="h-2 w-2 rounded-full bg-[#29E0D2]" />
               )}
               {item.id === "diagnostics" && processStatus.running && (
-                <span className="h-2 w-2 animate-pulse rounded-full bg-[#F06449]" />
+                <span className="h-2 w-2 live-dot rounded-full bg-[#FF4F8B]" />
               )}
             </button>
           );
@@ -105,12 +101,12 @@ export function Sidebar({
       {/* Footer status & language switch */}
       <div className="space-y-2 border-t border-white/[0.06] p-3">
         {processStatus.running && (
-          <div className="rounded-lg border border-[#F06449]/30 bg-[#F06449]/10 px-2.5 py-1.5">
-            <div className="flex items-center gap-2 text-[11px] font-medium text-[#F06449]">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#F06449]" />
+          <div className="rounded-lg border border-[#FF4F8B]/30 bg-[#FF4F8B]/10 px-2.5 py-1.5">
+            <div className="flex items-center gap-2 text-[11px] font-medium text-[#FF4F8B]">
+              <span className="h-1.5 w-1.5 live-dot rounded-full bg-[#FF4F8B]" />
               {processStatus.mode === "preloading" ? "Preload ativo" : "LARP rodando"}
             </div>
-            <div className="mt-0.5 truncate font-mono text-[10px] text-[#C8D0DF]">
+            <div className="mt-0.5 truncate font-mono text-[10px] text-[#D2C4E3]">
               PID {processStatus.pid}
               {processStatus.shaderPercent !== null && !processStatus.shaderDone
                 ? ` · ${Math.round(processStatus.shaderPercent)}%`
@@ -123,16 +119,16 @@ export function Sidebar({
           <button
             type="button"
             onClick={() => setLang(lang === "pt-BR" ? "en" : "pt-BR")}
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-white/[0.07] bg-[#121722] px-2.5 py-1.5 font-mono text-[11px] text-[#9BA5B8] transition hover:border-white/[0.15] hover:text-white"
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-white/[0.07] bg-[#190F25] px-2.5 py-1.5 font-mono text-[11px] text-[#A894BF] transition hover:border-white/[0.15] hover:text-white"
             title="Switch language / Trocar idioma"
           >
-            <Globe className="h-3.5 w-3.5 text-[#2EC4B6]" />
+            <Globe className="h-3.5 w-3.5 text-[#29E0D2]" />
             {lang === "pt-BR" ? "PT-BR" : "EN-US"}
           </button>
           <button
             type="button"
             onClick={() => api.openExternalUrl("https://github.com/larpcity/larp")}
-            className="flex items-center justify-center gap-1 rounded-lg border border-white/[0.07] bg-[#121722] px-2.5 py-1.5 font-mono text-[11px] text-[#9BA5B8] transition hover:border-white/[0.15] hover:text-white"
+            className="flex items-center justify-center gap-1 rounded-lg border border-white/[0.07] bg-[#190F25] px-2.5 py-1.5 font-mono text-[11px] text-[#A894BF] transition hover:border-white/[0.15] hover:text-white"
             title="GitHub: larpcity/larp"
           >
             GitHub

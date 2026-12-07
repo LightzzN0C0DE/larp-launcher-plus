@@ -127,6 +127,8 @@ export const ptBR: Record<string, string> = {
   "diag.nvProfileTitle": "NVIDIA Shader Heap (0x001ABC0F)",
   "diag.bisectTitle": "Modo Bisect / Investigação de Crashes",
   "diag.crashDetected": "Diagnóstico Pós-Crash Detectado",
+  "dash.lightMode": "Modo leve ao jogar",
+  "dash.lightModeHint": "Fecha a interface enquanto o jogo roda (quase 0 de RAM/CPU) e reabre quando ele fecha.",
   "report.title": "Enviar relatório de log (opcional)",
   "report.subtitle": "Ajude a achar bugs: mande o log do larp para os mantenedores e cole o ID no Discord.",
   "report.privacyTitle": "O que sai do seu PC, e só se você clicar em Enviar",

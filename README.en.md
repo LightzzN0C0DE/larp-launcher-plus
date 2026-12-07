@@ -18,6 +18,8 @@ It is a fork of [launcher-larp](https://github.com/silviohmartins/launcher-larp)
 - **Live `play.log`** view, crash exit-code reading, a bisect mode and a zip-logs button (`larp zip-logs`).
 - Save backup and restore, mods and cache pages.
 - **Opt-in log report** that shows you exactly what will leave your PC.
+- **Light mode while playing** (on by default): when the game starts, the UI closes and only a small process (~10 MB) keeps writing the log. When the game exits, the window comes back with the session result. While idle, the launcher uses 0% CPU, because it is event-driven and does no polling.
+- **New-version notice** for your larp build (NVIDIA or AMD), from one GitHub call when the launcher starts.
 
 ## Download and verify
 

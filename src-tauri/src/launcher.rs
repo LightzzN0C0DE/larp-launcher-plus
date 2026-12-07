@@ -521,6 +521,7 @@ pub fn launch_larp(app: &AppHandle, state: &AppState, preload_only: bool) -> Res
         rt.snapshot()
     };
     let _ = app.emit("larp-process-status", &status_snapshot);
+    let light_mode = cfg.light_mode_while_playing && !preload_only;
 
     // Helper to stream lines
     let spawn_reader = |stream: Box<dyn std::io::Read + Send>,
@@ -614,7 +615,12 @@ pub fn launch_larp(app: &AppHandle, state: &AppState, preload_only: bool) -> Res
         if let Some(diag) = diagnosis {
             let _ = app_clone.emit("larp-crash-diagnosis", &diag);
         }
+        crate::window::restore_ui(&app_clone);
     });
+
+    if light_mode {
+        crate::window::hide_ui_for_game(app);
+    }
 
     Ok(status_snapshot)
 }

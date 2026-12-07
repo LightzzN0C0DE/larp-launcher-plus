@@ -1,7 +1,7 @@
 {
   "name": "larp-launcher-plus",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,9 +10,9 @@
     "tauri": "tauri"
   },
   "dependencies": {
+    "@fontsource-variable/big-shoulders-display": "^5.3.1",
     "@fontsource-variable/jetbrains-mono": "^5.2.5",
     "@fontsource-variable/plus-jakarta-sans": "^5.2.5",
-    "@fontsource-variable/space-grotesk": "^5.2.5",
     "@tauri-apps/api": "^2.5.0",
     "@tauri-apps/plugin-dialog": "^2.2.0",
     "lucide-react": "^0.511.0",

@@ -141,13 +141,40 @@ export function App() {
     let active = true;
     const unlisteners: (() => void)[] = [];
 
+    // Log lines are batched: at most one React render every 250 ms, and none at
+    // all while the window is hidden/minimized (the game is usually in front).
+    let pending: LogLineEvent[] = [];
+    let flushTimer: number | null = null;
+    const flush = () => {
+      flushTimer = null;
+      if (!active || pending.length === 0) return;
+      const batch = pending;
+      pending = [];
+      setLogs((prev) => {
+        const merged = prev.concat(batch);
+        return merged.length > 800 ? merged.slice(merged.length - 800) : merged;
+      });
+    };
+    const scheduleFlush = () => {
+      if (flushTimer === null && document.visibilityState === "visible") {
+        flushTimer = window.setTimeout(flush, 250);
+      }
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") flush();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    unlisteners.push(() => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      if (flushTimer !== null) window.clearTimeout(flushTimer);
+    });
+
     (async () => {
       const u1 = await listen<LogLineEvent>("larp-log-line", (ev) => {
         if (!active) return;
-        setLogs((prev) => {
-          const next = prev.length > 900 ? prev.slice(prev.length - 800) : prev;
-          return [...next, ev.payload];
-        });
+        pending.push(ev.payload);
+        if (pending.length > 800) pending = pending.slice(pending.length - 800);
+        scheduleFlush();
       });
       const u2 = await listen<ProcessStatus>("larp-process-status", (ev) => {
         if (!active) return;
@@ -357,20 +384,47 @@ export function App() {
     }
   };
 
+  // One release check per launcher start (a single GitHub API call), so a new
+  // larp build is announced without the player opening the Updates tab.
+  const autoCheckedRef = useRef(false);
+  useEffect(() => {
+    if (!config || autoCheckedRef.current) return;
+    autoCheckedRef.current = true;
+    api.checkReleases().then(setReleases).catch(() => {
+      /* offline: the Updates tab still lets the player retry */
+    });
+  }, [config]);
+
   const handleReloadDiskLog = async () => {
     const lines = await api.readDiskPlayLog(500);
     setLogs(lines.map((line) => ({ line, level: "info", timestamp: "" })));
   };
 
+  // Newest official release for the player's build (NVIDIA or AMD).
+  const myChannel: "nvidia" | "amd" =
+    config?.updateChannel === "amd" || config?.updateChannel === "nvidia"
+      ? config.updateChannel
+      : hardware?.primaryGpu?.vendor === "amd"
+        ? "amd"
+        : "nvidia";
+  const latestForMe = releases.find((r) => r.assets.some((a) => a.channel === myChannel));
   const hasUpdate =
-    releases.length > 0 &&
+    Boolean(latestForMe) &&
     Boolean(build.version) &&
-    !releases[0].tagName.toLowerCase().includes(build.version.toLowerCase());
+    !latestForMe!.tagName.toLowerCase().includes(build.version.toLowerCase());
+  const announcedRef = useRef("");
+  useEffect(() => {
+    if (hasUpdate && latestForMe && announcedRef.current !== latestForMe.tagName) {
+      announcedRef.current = latestForMe.tagName;
+      notify("info", `Nova versão do larp disponível (${latestForMe.tagName}). Veja a aba Atualizações.`);
+    }
+  }, [hasUpdate, latestForMe, notify]);
+
   const healthErrors = health?.items.filter((i) => i.status === "error").length ?? 0;
 
   if (!config || !nativeSettings || !controls) {
     return (
-      <div className="flex h-screen items-center justify-center bg-[#0B0E14] font-mono text-xs text-[#8B95A8]">
+      <div className="flex h-screen items-center justify-center bg-[#0F0916] font-mono text-xs text-[#9883B0]">
         Inicializando LARP Launcher...
       </div>
     );
@@ -378,7 +432,7 @@ export function App() {
 
   return (
     <I18nProvider lang={config.uiLanguage} setLang={handleSetLang}>
-      <div className="flex h-screen w-screen overflow-hidden bg-[#0B0E14] text-[#F1F3F7]">
+      <div className="flex h-screen w-screen overflow-hidden bg-[#0F0916] text-[#F4F0F8]">
         <Sidebar
           active={page}
           onSelect={setPage}

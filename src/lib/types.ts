@@ -96,6 +96,7 @@ export interface LauncherConfig {
   consoleProfile: "series-x" | "series-s";
   inputPreset: "auto" | "kbm" | "xbox" | "playstation";
   skipIntroArg: boolean;
+  lightModeWhilePlaying: boolean;
   closeToTrayUnused: boolean;
   envOptions: EnvOptions;
   bisectOptions: BisectOptions;

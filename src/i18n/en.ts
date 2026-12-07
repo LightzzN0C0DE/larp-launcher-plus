@@ -127,6 +127,8 @@ export const en: Record<string, string> = {
   "diag.nvProfileTitle": "NVIDIA Shader Heap (0x001ABC0F)",
   "diag.bisectTitle": "Crash Bisect & Investigation Mode",
   "diag.crashDetected": "Post-Crash Diagnosis",
+  "dash.lightMode": "Light mode while playing",
+  "dash.lightModeHint": "Closes the UI while the game runs (near-zero RAM/CPU) and reopens it when the game exits.",
   "report.title": "Send a log report (optional)",
   "report.subtitle": "Help find bugs: send larp's log to the maintainers and paste the ID on Discord.",
   "report.privacyTitle": "What leaves your PC, and only if you click Send",

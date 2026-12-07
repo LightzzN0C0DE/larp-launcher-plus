@@ -31,3 +31,6 @@ Thumbs.db
 # Worker
 worker/node_modules/
 worker/.wrangler/
+
+# Local secret handoff (never commit)
+.webhook.txt

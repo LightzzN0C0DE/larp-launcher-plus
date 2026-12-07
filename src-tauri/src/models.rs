@@ -35,6 +35,8 @@ pub struct LauncherConfig {
     pub console_profile: String, // "series-x" | "series-s"
     pub input_preset: String,    // "auto" | "kbm" | "xbox" | "playstation"
     pub skip_intro_arg: bool,    // passes `-- -skipToIIS`
+    /// Close the launcher UI while the game runs (keeps only the small Rust process).
+    pub light_mode_while_playing: bool,
     pub close_to_tray_unused: bool,
     pub env_options: EnvOptions,
     pub bisect_options: BisectOptions,
@@ -58,6 +60,7 @@ impl Default for LauncherConfig {
             console_profile: "series-x".to_owned(),
             input_preset: "auto".to_owned(),
             skip_intro_arg: true,
+            light_mode_while_playing: true,
             close_to_tray_unused: false,
             env_options: EnvOptions::default(),
             bisect_options: BisectOptions::default(),

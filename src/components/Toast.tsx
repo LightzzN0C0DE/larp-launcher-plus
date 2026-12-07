@@ -21,21 +21,21 @@ export function ToastStack({
           item.tone === "ok" ? CheckCircle2 : item.tone === "error" ? AlertCircle : Info;
         const color =
           item.tone === "ok"
-            ? "border-[#2EC4B6]/40 text-[#2EC4B6]"
+            ? "border-[#29E0D2]/40 text-[#29E0D2]"
             : item.tone === "error"
-            ? "border-[#E84855]/45 text-[#E84855]"
+            ? "border-[#FF4D5E]/45 text-[#FF4D5E]"
             : "border-sky-400/35 text-sky-300";
         return (
           <div
             key={item.id}
-            className={`pointer-events-auto flex items-start gap-2.5 rounded-xl border bg-[#111722]/95 px-3.5 py-2.5 shadow-2xl backdrop-blur ${color}`}
+            className={`pointer-events-auto flex items-start gap-2.5 rounded-xl border bg-[#190E25]/95 px-3.5 py-2.5 shadow-2xl ${color}`}
           >
             <Icon className="mt-0.5 h-4 w-4 shrink-0" />
-            <span className="flex-1 text-xs leading-relaxed text-[#F1F3F7]">{item.text}</span>
+            <span className="flex-1 text-xs leading-relaxed text-[#F4F0F8]">{item.text}</span>
             <button
               type="button"
               onClick={() => onDismiss(item.id)}
-              className="rounded p-0.5 text-[#8B95A8] hover:text-white"
+              className="rounded p-0.5 text-[#9883B0] hover:text-white"
             >
               <X className="h-3.5 w-3.5" />
             </button>

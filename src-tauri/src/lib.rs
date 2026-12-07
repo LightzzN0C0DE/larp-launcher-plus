@@ -11,6 +11,7 @@ mod shell;
 mod mods;
 mod saves;
 mod updater;
+mod window;
 
 use std::path::{Path, PathBuf};
 use tauri::{AppHandle, State};
@@ -426,6 +427,14 @@ pub fn run() {
             open_graphics_settings,
             open_external_url,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running LARP Launcher");
+        .build(tauri::generate_context!())
+        .expect("error while building LARP Launcher Plus")
+        .run(|_app, event| {
+            // Keep running (headless) while the UI is closed for the game.
+            if let tauri::RunEvent::ExitRequested { api, code, .. } = event {
+                if code.is_none() && window::ui_hidden_for_game() {
+                    api.prevent_exit();
+                }
+            }
+        });
 }

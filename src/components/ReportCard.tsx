@@ -65,9 +65,9 @@ export function ReportCard() {
 
   return (
     <SectionCard title={t("report.title")} subtitle={t("report.subtitle")}>
-      <div className="space-y-3 text-xs text-[#CFD6E3]">
-        <div className="rounded-lg border border-[#2EC4B6]/30 bg-[#2EC4B6]/[0.06] p-3 leading-relaxed">
-          <p className="mb-1 flex items-center gap-1.5 font-semibold text-[#2EC4B6]">
+      <div className="space-y-3 text-xs text-[#D8CBE7]">
+        <div className="rounded-lg border border-[#29E0D2]/30 bg-[#29E0D2]/[0.06] p-3 leading-relaxed">
+          <p className="mb-1 flex items-center gap-1.5 font-semibold text-[#29E0D2]">
             <ShieldCheck className="h-4 w-4" /> {t("report.privacyTitle")}
           </p>
           <ul className="list-disc space-y-0.5 pl-5">
@@ -79,14 +79,14 @@ export function ReportCard() {
         </div>
 
         <label className="block">
-          <span className="mb-1 block text-[#8B95A8]">{t("report.noteLabel")}</span>
+          <span className="mb-1 block text-[#9883B0]">{t("report.noteLabel")}</span>
           <textarea
             value={note}
             maxLength={1000}
             onChange={(e) => setNote(e.target.value)}
             rows={2}
             placeholder={t("report.notePlaceholder")}
-            className="w-full rounded-lg border border-white/[0.1] bg-[#0F141E] p-2 text-xs text-[#F1F3F7] outline-none focus:border-[#2EC4B6]/60"
+            className="w-full rounded-lg border border-white/[0.1] bg-[#160D20] p-2 text-xs text-[#F4F0F8] outline-none focus:border-[#29E0D2]/60"
           />
         </label>
 
@@ -94,7 +94,7 @@ export function ReportCard() {
           type="button"
           disabled={busy}
           onClick={prepare}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#171E2C] px-3 py-2 font-medium hover:bg-[#202A3C] disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#211330] px-3 py-2 font-medium hover:bg-[#2D1B41] disabled:opacity-50"
         >
           <Eye className="h-3.5 w-3.5" />
           {t("report.prepare")}
@@ -102,9 +102,9 @@ export function ReportCard() {
 
         {preview && (
           <div className="space-y-2">
-            <p className="text-[#8B95A8]">
+            <p className="text-[#9883B0]">
               {t("report.previewIntro")}{" "}
-              <span className="font-mono text-[#F1F3F7]">
+              <span className="font-mono text-[#F4F0F8]">
                 {preview.endpoint ? `${preview.endpoint}/v1/report` : t("report.noEndpoint")}
               </span>{" "}
               ({(preview.bytes / 1024).toFixed(1)} KB)
@@ -114,7 +114,7 @@ export function ReportCard() {
               readOnly
               value={preview.json}
               rows={14}
-              className="w-full rounded-lg border border-white/[0.1] bg-[#0B0E14] p-2 font-mono text-[11px] text-[#CFD6E3]"
+              className="w-full rounded-lg border border-white/[0.1] bg-[#0F0916] p-2 font-mono text-[11px] text-[#D8CBE7]"
             />
             <label className="flex items-start gap-2">
               <input
@@ -129,7 +129,7 @@ export function ReportCard() {
               type="button"
               disabled={!consent || busy || !preview.endpoint}
               onClick={send}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#F06449] px-3.5 py-2 font-semibold text-white hover:bg-[#FF765B] disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#FF4F8B] px-3.5 py-2 font-semibold text-white hover:bg-[#FF6FA3] disabled:cursor-not-allowed disabled:opacity-40"
             >
               <Send className="h-3.5 w-3.5" />
               {t("report.send")}
@@ -138,9 +138,9 @@ export function ReportCard() {
         )}
 
         {sentId && (
-          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[#2EC4B6]/40 bg-[#2EC4B6]/10 p-3">
+          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[#29E0D2]/40 bg-[#29E0D2]/10 p-3">
             <span>{t("report.sent")}</span>
-            <span className="select-all font-mono text-sm font-bold text-[#F1F3F7]">{sentId}</span>
+            <span className="select-all font-mono text-sm font-bold text-[#F4F0F8]">{sentId}</span>
             <button
               type="button"
               onClick={copyId}
@@ -152,9 +152,9 @@ export function ReportCard() {
           </div>
         )}
 
-        {error && <p className="text-[#F06449]">{error}</p>}
+        {error && <p className="text-[#FF4F8B]">{error}</p>}
 
-        <p className="text-[#8B95A8]">{t("report.readOwn")}</p>
+        <p className="text-[#9883B0]">{t("report.readOwn")}</p>
       </div>
     </SectionCard>
   );

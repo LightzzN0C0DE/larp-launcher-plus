@@ -18,6 +18,8 @@ Launcher de código aberto para o **[larp](https://github.com/larpcity/larp)** (
 - **Log ao vivo** (`play.log`), leitura do código de saída depois de um crash, modo bisect e botão de ZIP dos logs (`larp zip-logs`).
 - Páginas de saves (backup e restauração), mods e cache.
 - **Relatório de log opcional** com prévia do que sai do seu PC.
+- **Modo leve ao jogar** (ligado por padrão): quando o jogo abre, a interface fecha e fica só um processo pequeno (~10 MB) gravando o log. Quando o jogo fecha, a janela volta com o resultado da sessão. Parado na tela, o launcher usa 0% de CPU (só reage a eventos, sem polling).
+- **Aviso de versão nova** do larp para a sua build (NVIDIA ou AMD), com uma consulta ao GitHub quando o launcher abre.
 
 ## Baixar e verificar
 

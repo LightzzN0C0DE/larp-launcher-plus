@@ -104,14 +104,14 @@ export function DiagnosticsPage({
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-xl font-bold text-[#F1F3F7]">{t("diag.title")}</h2>
-          <p className="text-xs text-[#8B95A8]">{t("diag.subtitle")}</p>
+          <h2 className="title-sunset font-display text-2xl font-bold">{t("diag.title")}</h2>
+          <p className="text-xs text-[#9883B0]">{t("diag.subtitle")}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
             onClick={onZipLogs}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#F06449] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#FF765B]"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#FF4F8B] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#FF6FA3]"
           >
             <FileArchive className="h-3.5 w-3.5" />
             {t("diag.zipLogs")}
@@ -120,7 +120,7 @@ export function DiagnosticsPage({
             <button
               type="button"
               onClick={() => api.openPath(`${config.larpDir}\\logs`, false)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#171E2C] px-3 py-2 text-xs font-medium text-[#CFD6E3] hover:bg-[#202A3C]"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#211330] px-3 py-2 text-xs font-medium text-[#D8CBE7] hover:bg-[#2D1B41]"
             >
               <FolderOpen className="h-3.5 w-3.5" />
               logs\
@@ -147,7 +147,7 @@ export function DiagnosticsPage({
         action={
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
-              <Search className="pointer-events-none absolute top-2 left-2.5 h-3.5 w-3.5 text-[#6D778B]" />
+              <Search className="pointer-events-none absolute top-2 left-2.5 h-3.5 w-3.5 text-[#7A6395]" />
               <input
                 type="text"
                 value={filter}
@@ -156,7 +156,7 @@ export function DiagnosticsPage({
                 className="field-control h-8 w-44 pr-2.5 pl-8 text-xs"
               />
             </div>
-            <div className="flex rounded-lg bg-[#0B0E14] p-0.5 text-[11px]">
+            <div className="flex rounded-lg bg-[#0F0916] p-0.5 text-[11px]">
               {(["all", "warn", "error"] as const).map((lv) => (
                 <button
                   key={lv}
@@ -164,8 +164,8 @@ export function DiagnosticsPage({
                   onClick={() => setLevelFilter(lv)}
                   className={`rounded-md px-2 py-1 font-mono uppercase ${
                     levelFilter === lv
-                      ? "bg-[#1C2434] text-white"
-                      : "text-[#788398] hover:text-[#CFD6E3]"
+                      ? "bg-[#271838] text-white"
+                      : "text-[#866EA2] hover:text-[#D8CBE7]"
                   }`}
                 >
                   {lv}
@@ -175,7 +175,7 @@ export function DiagnosticsPage({
             <button
               type="button"
               onClick={onReloadDiskLog}
-              className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/[0.1] bg-[#182030] px-2.5 text-xs text-[#CFD6E3] hover:bg-[#212B3F]"
+              className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/[0.1] bg-[#231434] px-2.5 text-xs text-[#D8CBE7] hover:bg-[#2F1C44]"
               title={t("diag.loadDiskLog")}
             >
               <RefreshCw className="h-3.5 w-3.5" />
@@ -183,7 +183,7 @@ export function DiagnosticsPage({
             <button
               type="button"
               onClick={onClearLogs}
-              className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/[0.1] bg-[#182030] px-2.5 text-xs text-[#CFD6E3] hover:bg-[#212B3F]"
+              className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/[0.1] bg-[#231434] px-2.5 text-xs text-[#D8CBE7] hover:bg-[#2F1C44]"
               title={t("diag.clearView")}
             >
               <Trash2 className="h-3.5 w-3.5" />
@@ -191,9 +191,9 @@ export function DiagnosticsPage({
           </div>
         }
       >
-        <div className="h-72 overflow-y-auto rounded-lg border border-white/[0.06] bg-[#080B10] p-3 font-mono text-[11.5px] leading-relaxed">
+        <div className="h-72 overflow-y-auto rounded-lg border border-white/[0.06] bg-[#0C0711] p-3 font-mono text-[11.5px] leading-relaxed">
           {filtered.length === 0 ? (
-            <div className="flex h-full items-center justify-center text-[#5A6478]">
+            <div className="flex h-full items-center justify-center text-[#675181]">
               Sem linhas de log. Inicie o jogo ou clique em recarregar play.log do disco.
             </div>
           ) : (
@@ -202,12 +202,12 @@ export function DiagnosticsPage({
                 item.level === "error"
                   ? "text-[#FF7A85]"
                   : item.level === "warn"
-                  ? "text-[#F4B942]"
-                  : "text-[#B8C2D4]";
+                  ? "text-[#FFB347]"
+                  : "text-[#C5B2DA]";
               return (
                 <div key={i} className={`whitespace-pre-wrap break-all ${cls}`}>
                   {item.timestamp && (
-                    <span className="mr-2 text-[#4F596C]">[{item.timestamp}]</span>
+                    <span className="mr-2 text-[#5C4774]">[{item.timestamp}]</span>
                   )}
                   {item.line}
                 </div>
@@ -216,14 +216,14 @@ export function DiagnosticsPage({
           )}
           <div ref={bottomRef} />
         </div>
-        <div className="mt-2 flex items-center justify-between text-[11px] text-[#7D879B]">
+        <div className="mt-2 flex items-center justify-between text-[11px] text-[#8A74A4]">
           <span>{filtered.length} linhas exibidas</span>
           <label className="flex cursor-pointer items-center gap-1.5">
             <input
               type="checkbox"
               checked={autoScroll}
               onChange={(e) => setAutoScroll(e.target.checked)}
-              className="accent-[#F06449]"
+              className="accent-[#FF4F8B]"
             />
             Auto-scroll
           </label>
@@ -238,9 +238,9 @@ export function DiagnosticsPage({
           className="lg:col-span-5"
         >
           <div className="space-y-3">
-            <div className="rounded-lg border border-white/[0.06] bg-[#0F141E] p-3 font-mono text-xs">
+            <div className="rounded-lg border border-white/[0.06] bg-[#160D20] p-3 font-mono text-xs">
               <div className="flex items-center justify-between">
-                <span className="text-[#8B95A8]">Status atual:</span>
+                <span className="text-[#9883B0]">Status atual:</span>
                 {!isNvidia ? (
                   <StatusPill tone="neutral">GPU não-NVIDIA</StatusPill>
                 ) : hardware?.nvShaderHeapMb != null ? (
@@ -252,7 +252,7 @@ export function DiagnosticsPage({
                 )}
               </div>
               {hardware?.nvProfileRaw && (
-                <p className="mt-2 break-words text-[11px] text-[#7F8A9E]">
+                <p className="mt-2 break-words text-[11px] text-[#8D76A7]">
                   {hardware.nvProfileRaw}
                 </p>
               )}
@@ -262,24 +262,24 @@ export function DiagnosticsPage({
               <button
                 type="button"
                 onClick={() => onApplyNvProfile(1024, false)}
-                className="flex items-center justify-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#182030] py-2 text-xs font-semibold text-[#F1F3F7] transition hover:border-[#2EC4B6]/50 hover:bg-[#1E293D]"
+                className="flex items-center justify-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#231434] py-2 text-xs font-semibold text-[#F4F0F8] transition hover:border-[#29E0D2]/50 hover:bg-[#2C1942]"
               >
-                <Wrench className="h-3.5 w-3.5 text-[#2EC4B6]" />
+                <Wrench className="h-3.5 w-3.5 text-[#29E0D2]" />
                 1024 MiB (8–10 GB)
               </button>
               <button
                 type="button"
                 onClick={() => onApplyNvProfile(2048, false)}
-                className="flex items-center justify-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#182030] py-2 text-xs font-semibold text-[#F1F3F7] transition hover:border-[#F06449]/50 hover:bg-[#1E293D]"
+                className="flex items-center justify-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#231434] py-2 text-xs font-semibold text-[#F4F0F8] transition hover:border-[#FF4F8B]/50 hover:bg-[#2C1942]"
               >
-                <Wrench className="h-3.5 w-3.5 text-[#F06449]" />
+                <Wrench className="h-3.5 w-3.5 text-[#FF4F8B]" />
                 2048 MiB (12 GB+)
               </button>
             </div>
             <button
               type="button"
               onClick={() => onApplyNvProfile(null, true)}
-              className="w-full rounded-lg border border-white/[0.08] bg-transparent py-1.5 text-xs text-[#8B95A8] transition hover:border-[#E84855]/40 hover:text-[#FF8B94]"
+              className="w-full rounded-lg border border-white/[0.08] bg-transparent py-1.5 text-xs text-[#9883B0] transition hover:border-[#FF4D5E]/40 hover:text-[#FF8FA8]"
             >
               Remover perfil "Larp (shader heap)" (Admin)
             </button>
@@ -294,7 +294,7 @@ export function DiagnosticsPage({
             <button
               type="button"
               onClick={resetBisect}
-              className="rounded-lg border border-white/[0.1] bg-[#171E2C] px-2.5 py-1 text-xs text-[#9BA5B8] hover:text-white"
+              className="rounded-lg border border-white/[0.1] bg-[#211330] px-2.5 py-1 text-xs text-[#A894BF] hover:text-white"
             >
               {t("common.reset")}
             </button>
@@ -383,7 +383,7 @@ export function DiagnosticsPage({
           {(config.bisectOptions.disableAgility ||
             config.bisectOptions.disableShaderReplace ||
             config.bisectOptions.d3d12Debug) && (
-            <div className="mt-3 flex items-center gap-2 rounded-lg border border-[#F4B942]/30 bg-[#F4B942]/10 px-3 py-2 text-xs text-[#F4B942]">
+            <div className="mt-3 flex items-center gap-2 rounded-lg border border-[#FFB347]/30 bg-[#FFB347]/10 px-3 py-2 text-xs text-[#FFB347]">
               <ShieldAlert className="h-4 w-4 shrink-0" />
               Modo bisect ativo — lembre de restaurar após concluir o diagnóstico.
             </div>
