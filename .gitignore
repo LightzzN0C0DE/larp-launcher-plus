@@ -1,0 +1,29 @@
+# Runtime folder (user local build, cache, saves, logs)
+Larp/
+Larp-*/
+
+# Portable launcher config & secrets
+larp-launcher.json
+.env
+.env.*
+
+# Frontend
+node_modules/
+dist/
+
+# Rust / Tauri
+src-tauri/target/
+src-tauri/gen/schemas/
+
+# Binaries / archives / mods (never commit to repo)
+*.exe
+*.msi
+*.zip
+*.dll
+*.asi
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.log
+.vscode/

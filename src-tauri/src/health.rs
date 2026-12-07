@@ -1,0 +1,250 @@
+use std::fs;
+use std::path::Path;
+
+use crate::models::{HardwareInfo, HealthCheckItem, HealthReport, LauncherConfig};
+
+const EXPECTED_TTDB_GRAPHICS_SIZE: u64 = 34_411_776;
+
+pub fn evaluate_health(cfg: &LauncherConfig, hw: &HardwareInfo) -> HealthReport {
+    let mut items: Vec<HealthCheckItem> = Vec::new();
+    let mut ready = true;
+
+    let larp_dir = Path::new(cfg.larp_dir.trim());
+    let larp_exe = larp_dir.join("bin").join("larp.exe");
+    let shader_replace = larp_dir.join("bin").join("shader-replace");
+
+    // 1. Larp runtime check
+    if !cfg.larp_dir.trim().is_empty() && larp_exe.is_file() && shader_replace.is_dir() {
+        items.push(HealthCheckItem {
+            id: "larp_runtime".into(),
+            status: "ok".into(),
+            title_key: "health.larp_runtime".into(),
+            detail: larp_dir.display().to_string(),
+            action: None,
+        });
+    } else {
+        ready = false;
+        items.push(HealthCheckItem {
+            id: "larp_runtime".into(),
+            status: "error".into(),
+            title_key: "health.larp_runtime".into(),
+            detail: "Pasta Larp inválida: bin\\larp.exe ou bin\\shader-replace não encontrados. Baixe um pacote FULL.zip.".into(),
+            action: Some("select_larp".into()),
+        });
+    }
+
+    // 2. Game folder & critical files check
+    let game_dir = Path::new(cfg.game_dir.trim());
+    let game_exe = game_dir.join("game_scarlett_master.exe");
+    let appdata_rpf = game_dir.join("appdata0.rpf");
+    let ttdb_graphics = game_dir
+        .join("data")
+        .join("ttdb")
+        .join("graphics")
+        .join("ttdb_graphics.ttpf");
+
+    if cfg.game_dir.trim().is_empty() || !game_exe.is_file() {
+        ready = false;
+        items.push(HealthCheckItem {
+            id: "game_dir".into(),
+            status: "error".into(),
+            title_key: "health.game_dir".into(),
+            detail: "Pasta do jogo não configurada ou sem game_scarlett_master.exe.".into(),
+            action: Some("select_game".into()),
+        });
+    } else if !appdata_rpf.is_file() {
+        ready = false;
+        items.push(HealthCheckItem {
+            id: "game_dir".into(),
+            status: "error".into(),
+            title_key: "health.game_dir".into(),
+            detail: "game_scarlett_master.exe encontrado, mas appdata0.rpf não está na mesma pasta (causa crash +0x2237178).".into(),
+            action: Some("select_game".into()),
+        });
+    } else {
+        items.push(HealthCheckItem {
+            id: "game_dir".into(),
+            status: "ok".into(),
+            title_key: "health.game_dir".into(),
+            detail: game_dir.display().to_string(),
+            action: None,
+        });
+
+        // Critical ttdb_graphics.ttpf integrity check (avoids +0x3e42541 crash!)
+        match fs::metadata(&ttdb_graphics) {
+            Ok(meta) if meta.len() == EXPECTED_TTDB_GRAPHICS_SIZE => {
+                items.push(HealthCheckItem {
+                    id: "ttdb_graphics".into(),
+                    status: "ok".into(),
+                    title_key: "health.ttdb_graphics".into(),
+                    detail: format!("ttdb_graphics.ttpf íntegro ({} bytes)", meta.len()),
+                    action: None,
+                });
+            }
+            Ok(meta) => {
+                items.push(HealthCheckItem {
+                    id: "ttdb_graphics".into(),
+                    status: "warn".into(),
+                    title_key: "health.ttdb_graphics".into(),
+                    detail: format!(
+                        "ttdb_graphics.ttpf tem {} bytes (esperado: {EXPECTED_TTDB_GRAPHICS_SIZE}). Pode causar crash +0x3e42541.",
+                        meta.len()
+                    ),
+                    action: None,
+                });
+            }
+            Err(_) => {
+                items.push(HealthCheckItem {
+                    id: "ttdb_graphics".into(),
+                    status: "error".into(),
+                    title_key: "health.ttdb_graphics".into(),
+                    detail: "Arquivo crítico ausente: data\\ttdb\\graphics\\ttdb_graphics.ttpf (causa crash +0x3e42541 logo após a tela inicial).".into(),
+                    action: None,
+                });
+            }
+        }
+    }
+
+    // 3. GPU VRAM & Console / Shader Heap recommendations
+    let vram_mb = hw.primary_gpu.as_ref().map_or(0, |g| g.vram_mb);
+    let is_nvidia = hw
+        .primary_gpu
+        .as_ref()
+        .is_some_and(|g| g.vendor == "nvidia");
+    let is_amd = hw.primary_gpu.as_ref().is_some_and(|g| g.vendor == "amd");
+
+    let (recommended_console, recommended_stream_budget, recommended_nv_heap) = if vram_mb >= 14000 {
+        ("series-x".to_owned(), None, 2048u32)
+    } else if vram_mb >= 11000 {
+        ("series-s".to_owned(), Some(3000u64), 2048u32)
+    } else if vram_mb >= 7500 {
+        ("series-s".to_owned(), Some(2500u64), 1024u32)
+    } else if vram_mb > 0 {
+        ("series-s".to_owned(), Some(1500u64), 1024u32)
+    } else {
+        ("series-s".to_owned(), Some(2500u64), 1024u32)
+    };
+
+    if is_nvidia {
+        match hw.nv_shader_heap_mb {
+            Some(mb) if mb >= 1024 => {
+                items.push(HealthCheckItem {
+                    id: "nv_shader_heap".into(),
+                    status: "ok".into(),
+                    title_key: "health.nv_heap".into(),
+                    detail: format!("NVIDIA Shader Heap configurado em {mb} MiB (0x001ABC0F)."),
+                    action: None,
+                });
+            }
+            Some(mb) => {
+                items.push(HealthCheckItem {
+                    id: "nv_shader_heap".into(),
+                    status: "warn".into(),
+                    title_key: "health.nv_heap".into(),
+                    detail: format!(
+                        "NVIDIA Shader Heap em {mb} MiB (padrão causa crash 0x887A0005). Recomendado: {recommended_nv_heap} MiB."
+                    ),
+                    action: Some(format!("fix_nv_profile_{recommended_nv_heap}")),
+                });
+            }
+            None => {
+                items.push(HealthCheckItem {
+                    id: "nv_shader_heap".into(),
+                    status: "warn".into(),
+                    title_key: "health.nv_heap".into(),
+                    detail: format!(
+                        "Perfil NVIDIA 'Larp (shader heap)' não detectado. Aplique {recommended_nv_heap} MiB para evitar 0x887A0005."
+                    ),
+                    action: Some(format!("fix_nv_profile_{recommended_nv_heap}")),
+                });
+            }
+        }
+    }
+
+    if is_amd {
+        let build = crate::config::read_build_info(larp_dir);
+        if build.channel != "amd" {
+            items.push(HealthCheckItem {
+                id: "amd_channel".into(),
+                status: "warn".into(),
+                title_key: "health.amd_channel".into(),
+                detail: "GPU AMD detectada, mas o build atual é do canal NVIDIA. Troque para o canal AMD na aba Atualizações.".into(),
+                action: Some("open_updater".into()),
+            });
+        }
+    }
+
+    // 4. VRAM vs current profile mismatch hint
+    if vram_mb > 0 && vram_mb < 11000 && cfg.console_profile == "series-x" && cfg.env_options.stream_budget_mb.is_none() {
+        items.push(HealthCheckItem {
+            id: "vram_preset".into(),
+            status: "warn".into(),
+            title_key: "health.vram_preset".into(),
+            detail: format!(
+                "GPU com ~{} GB VRAM usando Series X sem limite de stream_budget. Recomendado: Series S + {} MB.",
+                (vram_mb as f64 / 1024.0).round() as u64,
+                recommended_stream_budget.unwrap_or(2500)
+            ),
+            action: Some("apply_vram_preset".into()),
+        });
+    }
+
+    // 5. Multi-GPU / Laptop check
+    if hw.has_multiple_gpus {
+        items.push(HealthCheckItem {
+            id: "multi_gpu".into(),
+            status: "info".into(),
+            title_key: "health.multi_gpu".into(),
+            detail: "Múltiplas GPUs detectadas. Se ocorrer erro WaterTarget, defina Larp\\bin\\larp.exe como Alto Desempenho nas Configurações de Gráficos do Windows.".into(),
+            action: Some("open_graphics_settings".into()),
+        });
+    }
+
+    // 6. Conflicting controller tools
+    if !hw.conflicting_processes.is_empty() {
+        items.push(HealthCheckItem {
+            id: "controller_conflict".into(),
+            status: "warn".into(),
+            title_key: "health.controller_conflict".into(),
+            detail: format!(
+                "Processos ativos que podem conflitar com DualSense/Gamepads: {}.",
+                hw.conflicting_processes.join(", ")
+            ),
+            action: None,
+        });
+    }
+
+    // 7. Pagefile / RAM warning on <= 24 GB systems with tiny swap
+    if hw.total_ram_mb > 0 && hw.total_ram_mb <= 24576 && hw.pagefile_total_mb < 8192 {
+        items.push(HealthCheckItem {
+            id: "pagefile".into(),
+            status: "warn".into(),
+            title_key: "health.pagefile".into(),
+            detail: format!(
+                "RAM: {:.1} GB, Pagefile: {:.1} GB. Recomendado Pagefile gerenciado pelo sistema (>= 16 GB em SSD) para evitar WaterTarget.",
+                hw.total_ram_mb as f64 / 1024.0,
+                hw.pagefile_total_mb as f64 / 1024.0
+            ),
+            action: None,
+        });
+    }
+
+    // 8. Windows Defender cache exclusion info
+    if hw.defender_excluded == Some(false) {
+        items.push(HealthCheckItem {
+            id: "defender".into(),
+            status: "info".into(),
+            title_key: "health.defender".into(),
+            detail: "Opcional: excluir cache\\pipelines do Windows Defender agiliza a primeira compilação (~75.000 arquivos).".into(),
+            action: Some("add_defender".into()),
+        });
+    }
+
+    HealthReport {
+        ready_to_launch: ready,
+        items,
+        recommended_console,
+        recommended_stream_budget,
+        recommended_nv_heap,
+    }
+}

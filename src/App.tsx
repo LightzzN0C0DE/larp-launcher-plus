@@ -1,0 +1,490 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { listen } from "@tauri-apps/api/event";
+import { I18nProvider, type UiLang } from "./i18n";
+import { api } from "./lib/tauri";
+import type {
+  BuildInfo,
+  ControlsConfig,
+  CrashDiagnosis,
+  HardwareInfo,
+  HealthReport,
+  LauncherConfig,
+  LogLineEvent,
+  NativeLarpSettings,
+  PageId,
+  ProcessStatus,
+  ReleaseAssetInfo,
+  ReleaseInfo,
+  UpdateProgressEvent,
+} from "./lib/types";
+import { Sidebar } from "./components/Sidebar";
+import { ToastStack, type ToastMessage } from "./components/Toast";
+import { DashboardPage } from "./pages/DashboardPage";
+import { SettingsPage } from "./pages/SettingsPage";
+import { ControlsPage } from "./pages/ControlsPage";
+import { ModsPage } from "./pages/ModsPage";
+import { SavesPage } from "./pages/SavesPage";
+import { CachePage } from "./pages/CachePage";
+import { UpdaterPage } from "./pages/UpdaterPage";
+import { DiagnosticsPage } from "./pages/DiagnosticsPage";
+
+const INITIAL_STATUS: ProcessStatus = {
+  running: false,
+  pid: null,
+  mode: "idle",
+  startedAt: null,
+  shaderPercent: null,
+  shaderDone: false,
+  statusLine: "",
+  lastExitCode: null,
+  logPath: "",
+};
+
+const INITIAL_BUILD: BuildInfo = {
+  rawHeader: "",
+  version: "",
+  channel: "",
+  branch: "",
+  commit: "",
+  sha256: "",
+  builtUtc: "",
+  shaderCacheImpact: "",
+  larpExeExists: false,
+  shaderReplaceCount: 0,
+};
+
+export function App() {
+  const [page, setPage] = useState<PageId>("dashboard");
+  const [config, setConfig] = useState<LauncherConfig | null>(null);
+  const [nativeSettings, setNativeSettings] = useState<NativeLarpSettings | null>(null);
+  const [controls, setControls] = useState<ControlsConfig | null>(null);
+  const [build, setBuild] = useState<BuildInfo>(INITIAL_BUILD);
+  const [hardware, setHardware] = useState<HardwareInfo | null>(null);
+  const [health, setHealth] = useState<HealthReport | null>(null);
+  const [loadingHealth, setLoadingHealth] = useState(false);
+
+  const [processStatus, setProcessStatus] = useState<ProcessStatus>(INITIAL_STATUS);
+  const [logs, setLogs] = useState<LogLineEvent[]>([]);
+  const [lastCrash, setLastCrash] = useState<CrashDiagnosis | null>(null);
+
+  const [releases, setReleases] = useState<ReleaseInfo[]>([]);
+  const [checkingReleases, setCheckingReleases] = useState(false);
+  const [updateProgress, setUpdateProgress] = useState<UpdateProgressEvent | null>(null);
+
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const toastIdRef = useRef(1);
+
+  const notify = useCallback((tone: "ok" | "error" | "info", text: string) => {
+    const id = toastIdRef.current++;
+    setToasts((prev) => [...prev.slice(-3), { id, tone, text }]);
+    window.setTimeout(() => {
+      setToasts((prev) => prev.filter((x) => x.id !== id));
+    }, 5500);
+  }, []);
+
+  const refreshHealthAndBuild = useCallback(async () => {
+    setLoadingHealth(true);
+    try {
+      const [b, [hw, rep]] = await Promise.all([
+        api.getBuildInfo(),
+        api.getHardwareAndHealth(),
+      ]);
+      setBuild(b);
+      setHardware(hw);
+      setHealth(rep);
+    } catch (e) {
+      notify("error", String(e));
+    } finally {
+      setLoadingHealth(false);
+    }
+  }, [notify]);
+
+  const reloadNativeAndControls = useCallback(async () => {
+    const [ns, ctrl] = await Promise.all([api.getNativeSettings(), api.getControls()]);
+    setNativeSettings(ns);
+    setControls(ctrl);
+  }, []);
+
+  // Initial bootstrap
+  useEffect(() => {
+    (async () => {
+      try {
+        const cfg = await api.getConfig();
+        setConfig(cfg);
+        const [ns, ctrl, st, buf, crash] = await Promise.all([
+          api.getNativeSettings(),
+          api.getControls(),
+          api.getProcessStatus(),
+          api.getLogBuffer(),
+          api.getLastCrash(),
+        ]);
+        setNativeSettings(ns);
+        setControls(ctrl);
+        setProcessStatus(st);
+        if (buf.length > 0) {
+          setLogs(buf);
+        } else {
+          const disk = await api.readDiskPlayLog(300);
+          setLogs(disk.map((line) => ({ line, level: "info", timestamp: "" })));
+        }
+        setLastCrash(crash);
+        await refreshHealthAndBuild();
+      } catch (e) {
+        notify("error", `Falha ao inicializar launcher: ${String(e)}`);
+      }
+    })();
+  }, [notify, refreshHealthAndBuild]);
+
+  // Live Tauri events
+  useEffect(() => {
+    let active = true;
+    const unlisteners: (() => void)[] = [];
+
+    (async () => {
+      const u1 = await listen<LogLineEvent>("larp-log-line", (ev) => {
+        if (!active) return;
+        setLogs((prev) => {
+          const next = prev.length > 900 ? prev.slice(prev.length - 800) : prev;
+          return [...next, ev.payload];
+        });
+      });
+      const u2 = await listen<ProcessStatus>("larp-process-status", (ev) => {
+        if (!active) return;
+        setProcessStatus(ev.payload);
+      });
+      const u3 = await listen<CrashDiagnosis>("larp-crash-diagnosis", (ev) => {
+        if (!active) return;
+        setLastCrash(ev.payload);
+        notify("error", `LARP encerrou com erro (${ev.payload.hexCode}). Veja o diagnóstico.`);
+      });
+      const u4 = await listen<UpdateProgressEvent>("larp-update-progress", (ev) => {
+        if (!active) return;
+        setUpdateProgress(ev.payload);
+      });
+      unlisteners.push(u1, u2, u3, u4);
+    })();
+
+    return () => {
+      active = false;
+      unlisteners.forEach((u) => u());
+    };
+  }, [notify]);
+
+  const handleUpdateConfig = async (next: LauncherConfig) => {
+    const saved = await api.updateConfig(next);
+    setConfig(saved);
+    if (saved.larpDir !== config?.larpDir || saved.gameDir !== config?.gameDir) {
+      await Promise.all([refreshHealthAndBuild(), reloadNativeAndControls()]);
+    } else if (
+      saved.consoleProfile !== config?.consoleProfile ||
+      saved.envOptions.streamBudgetMb !== config?.envOptions.streamBudgetMb
+    ) {
+      await refreshHealthAndBuild();
+    }
+  };
+
+  const handleSetLang = async (lang: UiLang) => {
+    if (!config) return;
+    await handleUpdateConfig({ ...config, uiLanguage: lang });
+  };
+
+  const handleSaveSettingsAll = async (
+    nextCfg: LauncherConfig,
+    nextNative: NativeLarpSettings
+  ) => {
+    const savedCfg = await api.updateConfig(nextCfg);
+    await api.saveNativeSettings(nextNative);
+    setConfig(savedCfg);
+    setNativeSettings(nextNative);
+    await refreshHealthAndBuild();
+  };
+
+  const handleSaveControlsAll = async (
+    nextCfg: LauncherConfig,
+    nextNative: NativeLarpSettings,
+    nextControls: ControlsConfig
+  ) => {
+    const savedCfg = await api.updateConfig(nextCfg);
+    await api.saveNativeSettings(nextNative);
+    const savedCtrl = await api.saveControls(nextControls);
+    setConfig(savedCfg);
+    setNativeSettings(nextNative);
+    setControls(savedCtrl);
+  };
+
+  const handleLaunch = async (preloadOnly: boolean) => {
+    try {
+      setLastCrash(null);
+      setLogs([]);
+      const st = await api.startGame(preloadOnly);
+      setProcessStatus(st);
+      notify(
+        "info",
+        preloadOnly
+          ? "Pré-compilação de shaders iniciada (LARP_PRELOAD=1)."
+          : "LARP iniciado! Aguarde a compilação de pipelines chegar a 100%."
+      );
+    } catch (e) {
+      notify("error", String(e));
+    }
+  };
+
+  const handleStop = async () => {
+    try {
+      await api.stopGame();
+      notify("info", "Sinal de encerramento enviado ao larp.exe.");
+    } catch (e) {
+      notify("error", String(e));
+    }
+  };
+
+  const handleZipLogs = async () => {
+    try {
+      const zipPath = await api.createZipLogs();
+      notify("ok", `Logs empacotados (username removido): ${zipPath}`);
+      if (zipPath.toLowerCase().endsWith(".zip")) {
+        await api.openPath(zipPath, true);
+      }
+    } catch (e) {
+      notify("error", String(e));
+    }
+  };
+
+  const handleApplyNvProfile = async (mb: number | null, remove: boolean) => {
+    try {
+      await api.applyNvProfile(mb, remove);
+      await refreshHealthAndBuild();
+      notify(
+        "ok",
+        remove
+          ? "Perfil NVIDIA 'Larp (shader heap)' removido."
+          : `NVIDIA Shader Heap aplicado em ${mb} MiB!`
+      );
+    } catch (e) {
+      notify("error", String(e));
+    }
+  };
+
+  const handleApplyRecommended = async () => {
+    if (!config || !health) return;
+    const next: LauncherConfig = {
+      ...config,
+      consoleProfile: health.recommendedConsole,
+      envOptions: {
+        ...config.envOptions,
+        streamBudgetMb: health.recommendedStreamBudget,
+      },
+    };
+    await handleUpdateConfig(next);
+    notify(
+      "ok",
+      `Preset aplicado: ${health.recommendedConsole} · stream_budget ${
+        health.recommendedStreamBudget ? `${health.recommendedStreamBudget} MB` : "default"
+      }.`
+    );
+  };
+
+  const handleHealthAction = async (action: string) => {
+    if (!config) return;
+    if (action === "select_game") {
+      const dir = await api.pickFolder("Selecionar pasta do jogo (game_scarlett_master.exe)");
+      if (dir) await handleUpdateConfig({ ...config, gameDir: dir });
+    } else if (action === "select_larp") {
+      const dir = await api.pickFolder("Selecionar pasta Larp (contendo bin\\larp.exe)");
+      if (dir) await handleUpdateConfig({ ...config, larpDir: dir });
+    } else if (action === "fix_nv_profile_1024") {
+      await handleApplyNvProfile(1024, false);
+    } else if (action === "fix_nv_profile_2048" || action === "fix_nv_profile") {
+      await handleApplyNvProfile(health?.recommendedNvHeap ?? 2048, false);
+    } else if (action === "add_defender") {
+      try {
+        await api.setDefenderExclusion(true);
+        await refreshHealthAndBuild();
+        notify("ok", "Exclusão do Windows Defender adicionada.");
+      } catch (e) {
+        notify("error", String(e));
+      }
+    } else if (action === "open_graphics_settings") {
+      await api.openGraphicsSettings();
+    } else if (action === "apply_vram_preset") {
+      await handleApplyRecommended();
+    } else if (action === "open_updater") {
+      setPage("updater");
+    } else if (action === "open_settings") {
+      setPage("settings");
+    } else if (action === "open_cache") {
+      setPage("cache");
+    } else if (action === "preload_shaders") {
+      await handleLaunch(true);
+    } else if (action === "enable_dred") {
+      await handleUpdateConfig({
+        ...config,
+        bisectOptions: { ...config.bisectOptions, d3d12Dred: true },
+      });
+      setPage("diagnostics");
+      notify("info", "LARP_D3D12_DRED=1 ativado para a próxima execução.");
+    }
+  };
+
+  const handleCheckReleases = async () => {
+    setCheckingReleases(true);
+    try {
+      const list = await api.checkReleases();
+      setReleases(list);
+    } catch (e) {
+      notify("error", `Erro ao buscar releases: ${String(e)}`);
+    } finally {
+      setCheckingReleases(false);
+    }
+  };
+
+  const handleInstallAsset = async (asset: ReleaseAssetInfo) => {
+    try {
+      const nextBuild = await api.installRelease(asset);
+      setBuild(nextBuild);
+      await refreshHealthAndBuild();
+      notify("ok", `Atualização aplicada com sucesso: ${nextBuild.version}`);
+    } catch (e) {
+      setUpdateProgress(null);
+      notify("error", String(e));
+    }
+  };
+
+  const handleReloadDiskLog = async () => {
+    const lines = await api.readDiskPlayLog(500);
+    setLogs(lines.map((line) => ({ line, level: "info", timestamp: "" })));
+  };
+
+  const hasUpdate =
+    releases.length > 0 &&
+    Boolean(build.version) &&
+    !releases[0].tagName.toLowerCase().includes(build.version.toLowerCase());
+  const healthErrors = health?.items.filter((i) => i.status === "error").length ?? 0;
+
+  if (!config || !nativeSettings || !controls) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-[#0B0E14] font-mono text-xs text-[#8B95A8]">
+        Inicializando LARP Launcher...
+      </div>
+    );
+  }
+
+  return (
+    <I18nProvider lang={config.uiLanguage} setLang={handleSetLang}>
+      <div className="flex h-screen w-screen overflow-hidden bg-[#0B0E14] text-[#F1F3F7]">
+        <Sidebar
+          active={page}
+          onSelect={setPage}
+          build={build}
+          processStatus={processStatus}
+          hasUpdate={hasUpdate}
+          healthErrors={healthErrors}
+        />
+
+        <main className="flex-1 overflow-y-auto px-6 py-5 lg:px-8 lg:py-6">
+          <div className="mx-auto max-w-[1160px]">
+            {page === "dashboard" && (
+              <DashboardPage
+                config={config}
+                build={build}
+                hardware={hardware}
+                health={health}
+                processStatus={processStatus}
+                lastCrash={lastCrash}
+                loadingHealth={loadingHealth}
+                onUpdateConfig={handleUpdateConfig}
+                onLaunch={handleLaunch}
+                onStop={handleStop}
+                onRefreshHealth={refreshHealthAndBuild}
+                onHealthAction={handleHealthAction}
+                onApplyRecommended={handleApplyRecommended}
+                onZipLogs={handleZipLogs}
+                onDismissCrash={() => setLastCrash(null)}
+                onNavigate={setPage}
+              />
+            )}
+
+            {page === "settings" && (
+              <SettingsPage
+                key={`${config.larpDir}-${nativeSettings.resolution}-${nativeSettings.frameRate}`}
+                config={config}
+                native={nativeSettings}
+                onSaveAll={handleSaveSettingsAll}
+                onImportComplete={reloadNativeAndControls}
+                onNotify={notify}
+              />
+            )}
+
+            {page === "controls" && (
+              <ControlsPage
+                key={`${config.larpDir}-${controls.profile}-${controls.exists}`}
+                config={config}
+                native={nativeSettings}
+                controls={controls}
+                onSaveControlsAll={handleSaveControlsAll}
+                onNotify={notify}
+              />
+            )}
+
+            {page === "mods" && (
+              <ModsPage
+                config={config}
+                onUpdateConfig={handleUpdateConfig}
+                onNotify={notify}
+              />
+            )}
+
+            {page === "saves" && <SavesPage onNotify={notify} />}
+
+            {page === "cache" && (
+              <CachePage
+                config={config}
+                processStatus={processStatus}
+                onUpdateConfig={handleUpdateConfig}
+                onPreloadShaders={() => handleLaunch(true)}
+                onNotify={notify}
+              />
+            )}
+
+            {page === "updater" && (
+              <UpdaterPage
+                config={config}
+                build={build}
+                hardware={hardware}
+                processStatus={processStatus}
+                releases={releases}
+                updateProgress={updateProgress}
+                checking={checkingReleases}
+                onCheckReleases={handleCheckReleases}
+                onUpdateConfig={handleUpdateConfig}
+                onInstallAsset={handleInstallAsset}
+              />
+            )}
+
+            {page === "diagnostics" && (
+              <DiagnosticsPage
+                config={config}
+                hardware={hardware}
+                processStatus={processStatus}
+                logs={logs}
+                lastCrash={lastCrash}
+                onUpdateConfig={handleUpdateConfig}
+                onClearLogs={() => setLogs([])}
+                onReloadDiskLog={handleReloadDiskLog}
+                onZipLogs={handleZipLogs}
+                onApplyNvProfile={handleApplyNvProfile}
+                onHealthAction={handleHealthAction}
+                onDismissCrash={() => setLastCrash(null)}
+              />
+            )}
+          </div>
+        </main>
+
+        <ToastStack
+          toasts={toasts}
+          onDismiss={(id) => setToasts((prev) => prev.filter((x) => x.id !== id))}
+        />
+      </div>
+    </I18nProvider>
+  );
+}

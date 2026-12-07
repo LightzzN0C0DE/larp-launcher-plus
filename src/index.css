@@ -1,0 +1,113 @@
+@import "tailwindcss";
+@import "@fontsource-variable/space-grotesk";
+@import "@fontsource-variable/plus-jakarta-sans";
+@import "@fontsource-variable/jetbrains-mono";
+
+:root {
+  --bg-void: #0B0E14;
+  --bg-surface: #131822;
+  --bg-raised: #1A2130;
+  --bg-input: #0F141E;
+  --border-subtle: rgba(255, 255, 255, 0.07);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --ink-primary: #F1F3F7;
+  --ink-muted: #8B95A8;
+  --ink-dim: #5D677A;
+  --accent-coral: #F06449;
+  --accent-coral-hover: #FF765B;
+  --accent-teal: #2EC4B6;
+  --accent-amber: #F4B942;
+  --accent-danger: #E84855;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    background-color: var(--bg-void);
+    color: var(--ink-primary);
+    font-family: "Plus Jakarta Sans Variable", "Segoe UI Variable Text", system-ui, -apple-system, sans-serif;
+    font-size: 13.5px;
+    line-height: 1.45;
+    overflow: hidden;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: "Space Grotesk Variable", "Bahnschrift", "Segoe UI Variable Display", sans-serif;
+    letter-spacing: -0.02em;
+  }
+
+  code, pre, .font-mono {
+    font-family: "JetBrains Mono Variable", "Cascadia Mono", Consolas, monospace;
+  }
+}
+
+/* Custom sleek desktop scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(139, 149, 168, 0.24);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(139, 149, 168, 0.44);
+}
+
+/* Subtle telemetry cockpit atmosphere on hero dock */
+.cockpit-hero {
+  background:
+    radial-gradient(620px 240px at 92% -10%, rgba(240, 100, 73, 0.18), transparent 65%),
+    radial-gradient(500px 220px at 8% 110%, rgba(46, 196, 182, 0.12), transparent 60%),
+    linear-gradient(135deg, #131925 0%, #0F141D 100%);
+}
+
+.launch-cta {
+  background: linear-gradient(135deg, #F06449 0%, #D94E38 100%);
+  box-shadow: 0 8px 24px -6px rgba(240, 100, 73, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.launch-cta:hover:not(:disabled) {
+  background: linear-gradient(135deg, #F8745B 0%, #E45740 100%);
+  box-shadow: 0 10px 28px -4px rgba(240, 100, 73, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.launch-cta:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.panel-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+}
+
+.field-control {
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  color: var(--ink-primary);
+  border-radius: 8px;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.field-control:hover {
+  border-color: var(--border-strong);
+}
+
+.field-control:focus {
+  outline: none;
+  border-color: var(--accent-coral);
+  box-shadow: 0 0 0 2px rgba(240, 100, 73, 0.2);
+}
