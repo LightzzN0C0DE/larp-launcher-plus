@@ -21,6 +21,7 @@ import type {
   LauncherUpdate,
   LauncherRelease,
   PortInfo,
+  SaveImportPlan,
 } from "./types";
 
 export const api = {
@@ -86,6 +87,8 @@ export const api = {
   installLocalPort: (zipPath: string, targetDir: string) =>
     invoke<BuildInfo>("install_local_port", { zipPath, targetDir }),
   listPorts: () => invoke<PortInfo[]>("list_ports"),
+  inspectSaveImport: (path: string) => invoke<SaveImportPlan>("inspect_save_import", { path }),
+  applySaveImport: (path: string) => invoke<string | null>("apply_save_import", { path }),
   usePort: (dir: string) => invoke<LauncherConfig>("use_port", { dir }),
   forgetPort: (dir: string) => invoke<LauncherConfig>("forget_port", { dir }),
   defaultPortsRoot: () => invoke<string>("default_ports_root"),

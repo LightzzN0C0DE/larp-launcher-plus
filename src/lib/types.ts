@@ -224,6 +224,13 @@ export interface HealthReport {
   recommendedNvHeap: number;
 }
 
+export interface SaveImportPlan {
+  containers: string[];
+  replaces: string[];
+  hasStorage: boolean;
+  target: string;
+}
+
 export interface PortInfo {
   dir: string;
   version: string;

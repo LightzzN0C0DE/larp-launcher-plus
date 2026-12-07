@@ -11,6 +11,7 @@ mod report;
 mod shell;
 mod mods;
 mod saves;
+mod saveimport;
 mod selfupdate;
 mod updater;
 mod window;
@@ -270,6 +271,32 @@ async fn restore_saves(state: State<'_, AppState>, zip_path: String) -> Result<(
         .map_err(|e| e.to_string())?
 }
 
+/// What putting the chosen save (zip or folder) in the active port would do.
+#[tauri::command]
+async fn inspect_save_import(
+    state: State<'_, AppState>,
+    path: String,
+) -> Result<saveimport::SaveImportPlan, String> {
+    let cfg = state.config.lock().unwrap().clone();
+    tokio::task::spawn_blocking(move || saveimport::inspect(&cfg, Path::new(&path)).map_err(err_str))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// Puts the chosen save in the active port (backup first). Returns the backup name.
+#[tauri::command]
+async fn apply_save_import(state: State<'_, AppState>, path: String) -> Result<Option<String>, String> {
+    if state.runtime.lock().unwrap().running {
+        return Err("Feche o jogo antes de trocar o save.".into());
+    }
+    let cfg = state.config.lock().unwrap().clone();
+    tokio::task::spawn_blocking(move || {
+        saveimport::apply(&cfg, Path::new(&path)).map(|(_, b)| b).map_err(err_str)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 #[tauri::command]
 async fn migrate_saves(state: State<'_, AppState>, source_folder: String) -> Result<(), String> {
     let cfg = state.config.lock().unwrap().clone();
@@ -502,6 +529,8 @@ pub fn run() {
             get_config,
             update_config,
             install_local_port,
+            inspect_save_import,
+            apply_save_import,
             list_ports,
             use_port,
             forget_port,

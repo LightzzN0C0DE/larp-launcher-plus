@@ -12,6 +12,7 @@ import { useI18n } from "../i18n";
 import { api, formatBytes } from "../lib/tauri";
 import type { SavesOverview } from "../lib/types";
 import { SectionCard, StatusPill } from "../components/Field";
+import { PutSaveCard } from "../components/PutSaveCard";
 
 export function SavesPage({
   onNotify,
@@ -112,6 +113,8 @@ export function SavesPage({
           </button>
         </div>
       </div>
+
+      <PutSaveCard onDone={load} onNotify={onNotify} />
 
       {/* Safety notice */}
       <div className="flex items-start gap-2.5 rounded-xl border border-[#46C28E]/25 bg-[#46C28E]/[0.07] px-4 py-3 text-xs text-[#C4C4CC]">
