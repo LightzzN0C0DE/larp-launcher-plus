@@ -6,6 +6,8 @@ mod health;
 mod ini;
 mod launcher;
 mod models;
+mod report;
+mod shell;
 mod mods;
 mod saves;
 mod updater;
@@ -308,6 +310,41 @@ async fn set_defender_exclusion(state: State<'_, AppState>, add: bool) -> Result
 }
 
 #[tauri::command]
+fn get_defender_command(state: State<'_, AppState>, add: bool) -> String {
+    let cfg = state.config.lock().unwrap().clone();
+    cache::defender_command_text(&cfg, add)
+}
+
+/// Builds the scrubbed report and returns it verbatim for the player to review.
+#[tauri::command]
+async fn prepare_log_report(
+    state: State<'_, AppState>,
+    note: Option<String>,
+) -> Result<report::ReportPreview, String> {
+    let cfg = state.config.lock().unwrap().clone();
+    let crash = state.runtime.lock().unwrap().last_crash.clone();
+    tokio::task::spawn_blocking(move || {
+        report::prepare_report(&cfg, crash.as_ref(), note.as_deref().unwrap_or("")).map_err(err_str)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Sends the JSON the player reviewed. Only called after explicit consent in the UI.
+#[tauri::command]
+async fn send_log_report(
+    state: State<'_, AppState>,
+    reviewed_json: String,
+    consent: bool,
+) -> Result<report::ReportSent, String> {
+    if !consent {
+        return Err("Marque a caixa de consentimento antes de enviar.".into());
+    }
+    let cfg = state.config.lock().unwrap().clone();
+    report::send_report(&cfg, &reviewed_json).await.map_err(err_str)
+}
+
+#[tauri::command]
 async fn check_releases() -> Result<Vec<ReleaseInfo>, String> {
     updater::fetch_releases().await.map_err(err_str)
 }
@@ -380,6 +417,9 @@ pub fn run() {
             remove_blob_folder,
             clear_cache_data,
             set_defender_exclusion,
+            get_defender_command,
+            prepare_log_report,
+            send_log_report,
             check_releases,
             install_release,
             open_path,

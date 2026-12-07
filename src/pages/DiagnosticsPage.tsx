@@ -19,6 +19,7 @@ import type {
 } from "../lib/types";
 import { SectionCard, StatusPill, TextField, ToggleRow } from "../components/Field";
 import { CrashBanner } from "../components/CrashBanner";
+import { ReportCard } from "../components/ReportCard";
 
 export function DiagnosticsPage({
   config,
@@ -127,6 +128,8 @@ export function DiagnosticsPage({
           )}
         </div>
       </div>
+
+      <ReportCard />
 
       {lastCrash && (
         <CrashBanner

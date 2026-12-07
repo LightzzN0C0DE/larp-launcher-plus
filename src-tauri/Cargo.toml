@@ -1,8 +1,8 @@
 [package]
-name = "larp-launcher"
-version = "1.0.2"
+name = "larp-launcher-plus"
+version = "1.1.0"
 description = "Community desktop launcher for gamingwithhomie/larp (Xbox Series to Windows D3D12 compatibility layer)"
-authors = ["LARP Launcher Contributors"]
+authors = ["LARP Launcher Contributors", "silviohmartins (original launcher-larp)", "LightzzN0C0DE"]
 license = "GPL-3.0-or-later"
 edition = "2021"
 
@@ -28,3 +28,6 @@ chrono = { version = "0.4", features = ["serde"] }
 sysinfo = "0.33"
 regex = "1"
 anyhow = "1"
+wmi = "0.18.4"
+winreg = "0.56.0"
+windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_UI_Shell", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging", "Win32_System_Registry"] }

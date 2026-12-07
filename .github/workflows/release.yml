@@ -1,5 +1,9 @@
 name: Release (Windows Portable)
 
+# Releases are built only here, from the tagged source, so anyone can check
+# that the published .exe matches this repository (build provenance attestation
+# + SHA-256 in the release notes and in SHA256SUMS.txt).
+
 on:
   push:
     tags:
@@ -7,41 +11,54 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (e.g. v1.0.0)"
+        description: "Release tag (e.g. v1.1.0)"
         required: true
-        default: "v1.0.0"
 
 permissions:
   contents: write
+  id-token: write
+  attestations: write
 
 jobs:
   build-portable:
     name: Build Windows x64 Portable
     runs-on: windows-latest
+    env:
+      # Public URL of the report Worker (not a secret). Set it in
+      # Settings > Secrets and variables > Actions > Variables.
+      LARP_REPORT_ENDPOINT: ${{ vars.LARP_REPORT_ENDPOINT }}
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
 
-      - name: Setup Rust stable
-        uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@stable
 
-      - name: Cache Rust build artifacts
-        uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
 
       - name: Install frontend dependencies
-        run: bun install --frozen-lockfile
+        run: npm ci
 
-      - name: Run Rust unit tests
+      - name: Type-check frontend
+        run: npx tsc --noEmit
+
+      - name: Build frontend (embedded by the Rust build)
+        run: npx vite build
+
+      - name: Rust unit tests
         run: cargo test --manifest-path src-tauri/Cargo.toml
 
+      - name: Worker tests
+        working-directory: worker
+        run: node --test test/
+
       - name: Build Tauri standalone executable
-        run: bun run tauri build --no-bundle
+        run: npx tauri build --no-bundle
 
       - name: Package Portable ZIP & SHA-256
         shell: pwsh
@@ -53,55 +70,58 @@ jobs:
           $tag = if ($env:INPUT_TAG) { $env:INPUT_TAG } else { $env:REF_NAME }
           "RELEASE_TAG=$tag" | Out-File -FilePath $env:GITHUB_ENV -Append
 
-          $exeSrc = "src-tauri/target/release/larp-launcher.exe"
+          $exeName = "larp-launcher-plus.exe"
+          $exeSrc = "src-tauri/target/release/$exeName"
           if (-not (Test-Path $exeSrc)) { throw "Executable not found: $exeSrc" }
 
           $stage = "release-stage"
           $assets = "release-assets"
           New-Item -ItemType Directory -Force $stage, $assets | Out-Null
 
-          # Portable folder contents
-          Copy-Item $exeSrc "$stage/larp-launcher.exe"
+          Copy-Item $exeSrc "$stage/$exeName"
           Copy-Item "LICENSE" "$stage/LICENSE"
           Copy-Item "README.md" "$stage/README.md"
+          Copy-Item "README.en.md" "$stage/README.en.md"
           "{}" | Set-Content -Encoding utf8NoBOM "$stage/larp-launcher.json"
 
-          $zipName = "larp-launcher-$tag-windows-x64-portable.zip"
+          $zipName = "larp-launcher-plus-$tag-windows-x64-portable.zip"
           Compress-Archive -Path "$stage/*" -DestinationPath "$assets/$zipName" -CompressionLevel Optimal
-          Copy-Item $exeSrc "$assets/larp-launcher.exe"
+          Copy-Item $exeSrc "$assets/$exeName"
 
-          # Generate SHA-256 checksums
           $zipHash = (Get-FileHash "$assets/$zipName" -Algorithm SHA256).Hash
-          $exeHash = (Get-FileHash "$assets/larp-launcher.exe" -Algorithm SHA256).Hash
+          $exeHash = (Get-FileHash "$assets/$exeName" -Algorithm SHA256).Hash
           $zipSize = [math]::Round((Get-Item "$assets/$zipName").Length / 1MB, 2)
-          $exeSize = [math]::Round((Get-Item "$assets/larp-launcher.exe").Length / 1MB, 2)
+          $exeSize = [math]::Round((Get-Item "$assets/$exeName").Length / 1MB, 2)
+          @("$zipHash  $zipName", "$exeHash  $exeName") | Set-Content -Encoding utf8NoBOM "$assets/SHA256SUMS.txt"
 
-          @(
-            "$zipHash  $zipName"
-            "$exeHash  larp-launcher.exe"
-          ) | Set-Content -Encoding utf8NoBOM "$assets/SHA256SUMS.txt"
+          $endpoint = if ($env:LARP_REPORT_ENDPOINT) { "``$($env:LARP_REPORT_ENDPOINT)``" } else { "not configured in this build (log report disabled)" }
 
           @"
-          ## LARP Launcher ``$tag`` — Windows x64 Portable
+          ## LARP Launcher Plus ``$tag`` - Windows x64 Portable
 
-          > **Sem arquivos do jogo ou SDKs proprietários.** Extraia o ZIP ao lado da sua pasta ``Larp\`` (ou aponte a pasta no Dashboard).
+          No game files, no SDKs, no installer. Unzip anywhere and point it at your ``Larp\`` folder.
 
-          ### Downloads & SHA-256
-
-          | Arquivo | Tamanho | SHA-256 |
+          | File | Size | SHA-256 |
           | --- | ---: | --- |
           | ``$zipName`` | $zipSize MB | ``$zipHash`` |
-          | ``larp-launcher.exe`` | $exeSize MB | ``$exeHash`` |
+          | ``$exeName`` | $exeSize MB | ``$exeHash`` |
 
-          - **Modo portátil pronto:** o ZIP já inclui ``larp-launcher.json`` para salvar a configuração ao lado do executável.
-          - **Executável avulso:** salve ``larp-launcher.exe`` em qualquer lugar (usa ``%LOCALAPPDATA%\larp-launcher\config.json``).
+          - Built by GitHub Actions from this tag. Verify: ``Get-FileHash .\$exeName`` and ``gh attestation verify .\$exeName --repo `${{ github.repository }}``.
+          - Log report endpoint in this build: $endpoint
           "@ | Set-Content -Encoding utf8NoBOM "release-notes.md"
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            release-assets/*.exe
+            release-assets/*.zip
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.RELEASE_TAG }}
-          name: LARP Launcher ${{ env.RELEASE_TAG }}
+          name: LARP Launcher Plus ${{ env.RELEASE_TAG }}
           body_path: release-notes.md
           generate_release_notes: true
           files: release-assets/*

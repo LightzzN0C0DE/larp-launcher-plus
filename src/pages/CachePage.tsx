@@ -29,6 +29,10 @@ export function CachePage({
   const { t } = useI18n();
   const [data, setData] = useState<CacheOverview | null>(null);
   const [loading, setLoading] = useState(false);
+  const [defenderCmd, setDefenderCmd] = useState("");
+  useEffect(() => {
+    api.getDefenderCommand(true).then(setDefenderCmd).catch(() => setDefenderCmd(""));
+  }, [config.pipelineCacheDir, config.larpDir, config.customCacheDir]);
   const [customPipelinesDir, setCustomPipelinesDir] = useState(config.pipelineCacheDir);
 
   const load = async () => {
@@ -209,6 +213,14 @@ export function CachePage({
                 <StatusPill tone="neutral">Indeterminado</StatusPill>
               )}
             </div>
+            {defenderCmd && (
+              <div className="rounded-lg border border-white/[0.06] bg-[#0B0E14] p-2 text-[11px] text-[#8B95A8]">
+                <p className="mb-1">
+                  O botão abre o aviso do Windows (UAC) e roda, numa janela visível, só este comando:
+                </p>
+                <code className="block select-all break-all font-mono text-[#CFD6E3]">{defenderCmd}</code>
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"

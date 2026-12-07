@@ -14,6 +14,8 @@ import type {
   ProcessStatus,
   ReleaseAssetInfo,
   ReleaseInfo,
+  ReportPreview,
+  ReportSent,
   SaveBackupItem,
   SavesOverview,
 } from "./types";
@@ -63,6 +65,11 @@ export const api = {
   clearCacheData: (includeShaders: boolean) =>
     invoke<void>("clear_cache_data", { includeShaders }),
   setDefenderExclusion: (add: boolean) => invoke<void>("set_defender_exclusion", { add }),
+  getDefenderCommand: (add: boolean) => invoke<string>("get_defender_command", { add }),
+
+  prepareLogReport: (note: string) => invoke<ReportPreview>("prepare_log_report", { note }),
+  sendLogReport: (reviewedJson: string, consent: boolean) =>
+    invoke<ReportSent>("send_log_report", { reviewedJson, consent }),
 
   checkReleases: () => invoke<ReleaseInfo[]>("check_releases"),
   installRelease: (asset: ReleaseAssetInfo) => invoke<BuildInfo>("install_release", { asset }),

@@ -1,43 +1,113 @@
-# LARP Launcher
+# LARP Launcher Plus
 
-Desktop launcher (Windows · Tauri v2 + Rust + React/TypeScript) for [`larpcity/larp`](https://github.com/larpcity/larp) — the open-source Xbox Series to Windows D3D12 compatibility layer.
+[English](README.en.md) · Português
 
-> **Disclaimer:** Contains **no game files, code, assets, or proprietary SDK DLLs**. You must supply your own unpacked game copy and official LARP runtime package.
+Launcher de código aberto para o **[larp](https://github.com/larpcity/larp)** (camada de compatibilidade Xbox Series → Windows D3D12), com suporte às builds **NVIDIA** e **AMD** e um **relatório de log opcional** para os mantenedores verem o que quebra no PC dos outros.
 
-## Highlights
+É um fork do [launcher-larp](https://github.com/silviohmartins/launcher-larp) de **silviohmartins** (GPL-3.0). Todo o crédito das funções de base é dele. Aqui entram o relatório de log, o endurecimento de segurança e a transparência descritos abaixo.
 
-- **Smart Hybrid F10 Sync:** Writes native graphics & menu options to `data\<TitleId>\settings.ini` and `menu_style.ini` (plus `controls.ini`, `options.ini`, `game-dir.txt`), keeping the in-game `F10` menu live-editable while reserving `LARP_*` environment variables for paths and env-only switches.
-- **Telemetry Launch Cockpit:** One-click **Launch** and **Precompile Shaders (`LARP_PRELOAD=1`)**, Series X / Series S switcher, Input Preset selector (`Auto`, `KB+M`, `Xbox`, `PS5`), live shader compilation progress bar.
-- **Pre-Flight Health Check:** Detects true GPU VRAM (>4 GB via registry `qwMemorySize`), RAM/pagefile, NVIDIA Shader Heap (`larp.exe nv-profile` + UAC 1-click `1024`/`2048 MiB`), `ttdb_graphics.ttpf` (`34,411,776` bytes) & `appdata0.rpf` validation, Windows Defender exclusion, and Steam/DS4Windows conflicts.
-- **Visual `controls.ini` Editor + DualSense:** Interactive keyboard/mouse button capture, Modern PC & Classic PC (GTA V) presets, DualSense adaptive triggers/USB haptics/lightbar, and Switch Pro Nintendo layout (`SDL_GAMECONTROLLERCONFIG`).
-- **Mods & Runtimes Manager:** Enable/disable individual `.dll`/`.asi` mods in `Larp\mods\`, toggle `LARP_TRAINER` (Z-ROX) & `LARP_HOST_NAME`, inspect DLSS/FSR/Agility/SDL3/Streamline/DittoSR/MFG status.
-- **Safe Save Manager & Migrator:** Always bundles `saves\` + `storage\` together with pre-restore safety backups; auto-detects and migrates Darner / VIctory / FoxHound profiles without copying foreign `settings.ini` or `temp\`.
-- **Cache Manager:** Per-driver `blobs-windows-v1-*` cleanup, custom `pipeline_cache_dir`, `drawn-pipelines.txt` stats, and UAC Windows Defender exclusion toggle.
-- **Release Updater (GitHub + Codeberg fallback):** Auto-detects NVIDIA (`main`) vs AMD (`amd-test`) channel, displays **Shader Cache Impact (`NONE` / `PARTIAL` / `FULL`)**, verifies **SHA-256**, and extracts safely preserving `data\`, `cache\`, `controls.ini`, `game-dir.txt`, and `mods\`.
-- **Live Logs & Post-Crash Diagnosis:** Streams `play.log` live, diagnoses known exit codes (`0x887A0005`, `0x887A0006`, `0xC0000005`, `0xC0000409`, `0x80000003`) and `crashes.log` offsets (`+0x3e42541`, `+0x247af2d`, `+0x2219650`, `+0x2237178`, `+0x23cf683`, etc.), provides Bisect switches, and 1-click sanitized `larp.exe zip-logs`.
-- **Bilingual UI:** Português (Brasil) & English (`PT-BR` / `EN-US`).
+> Este launcher **não** contém nem baixa arquivos do jogo. Você precisa ter o jogo e o larp por conta própria.
 
-## Development & Build
+## O que ele faz
 
-Prerequisites: Windows 10/11 x64, [Rust](https://rustup.rs/), [Bun](https://bun.sh/) (or Node.js), Visual Studio 2022 C++ Build Tools, WebView2.
+- **Modo híbrido**: grava as opções nativas do larp em `settings.ini` / `menu_style.ini` (o menu F10 continua funcionando ao vivo) e passa por variável de ambiente só o que não tem opção nativa.
+- **Console Series X / Series S**, perfis de entrada (teclado e mouse, Xbox, PlayStation), editor do `controls.ini`, DualSense (hápticos, lightbar, gatilhos).
+- **Pré-compilação de shaders** (`LARP_PRELOAD=1`).
+- **Checagem em um clique**: VRAM, arquivos do jogo presentes, shader heap da NVIDIA, conflitos com Steam Input / DS4Windows / reWASD.
+- **Atualizador** das builds oficiais do larp, NVIDIA e AMD, com **SHA-256 obrigatório** (ver abaixo).
+- **Log ao vivo** (`play.log`), leitura do código de saída depois de um crash, modo bisect e botão de ZIP dos logs (`larp zip-logs`).
+- Páginas de saves (backup e restauração), mods e cache.
+- **Relatório de log opcional** com prévia do que sai do seu PC.
+
+## Baixar e verificar
+
+1. Baixe o ZIP em [Releases](../../releases). Ele é compilado pelo GitHub Actions a partir do código desta tag.
+2. Confira o hash no PowerShell e compare com a tabela da release ou com o `SHA256SUMS.txt`:
+   ```powershell
+   Get-FileHash .\larp-launcher-plus.exe
+   ```
+3. Opcional, prova de origem do build: `gh attestation verify .\larp-launcher-plus.exe --repo LightzzN0C0DE/larp-launcher-plus`
+4. Extraia onde quiser e abra o `larp-launcher-plus.exe`. Não precisa de instalador nem de admin.
+
+## Builds NVIDIA e AMD
+
+O larp publica as duas builds no repositório oficial [`larpcity/larp`](https://github.com/larpcity/larp/releases):
+
+| Build | Release | Arquivos |
+| --- | --- | --- |
+| NVIDIA | `vX.Y.Z` | `larp-vX.Y.Z-windows-FULL.zip` / `-UPDATE.zip` |
+| AMD | `vX.Y.Z-amd.N` (pré-release) | `larp-vX.Y.Z-amd.N-windows-amd-FULL.zip` / `-UPDATE.zip` |
+
+Na aba **Atualizador**, o canal `auto` escolhe pela sua GPU. Você também pode fixar `nvidia` ou `amd`. Seus `data\`, `cache\`, `logs\`, `mods\`, `controls.ini`, `options.ini` e `game-dir.txt` são preservados.
+
+## Relatório de log (opcional)
+
+Na aba **Diagnóstico & Logs** há o cartão **Enviar relatório de log**. Nada é enviado sem que você:
+
+1. clique em **Preparar e ver o relatório**: o launcher monta o relatório no seu PC e já remove os dados pessoais;
+2. leia o JSON exato que vai ser enviado (ele aparece inteiro na tela);
+3. marque a caixa de consentimento;
+4. clique em **Enviar**.
+
+Você recebe um ID curto (ex.: `LR-7K3Q9XPA`) para colar no Discord.
+
+**O que vai:** o final do `play.log` e do `crashes.log` do larp, as versões do larp e do launcher, GPU, VRAM, driver, RAM, versão do Windows e o texto que você escrever.
+
+**O que nunca vai:** arquivos do jogo, dumps, minidumps, saves, prints, nome de usuário, nome do PC, IP e valores de variáveis de ambiente. Caminhos como `C:\Users\Fulano\...` viram `C:\Users\<user>\...`, e as pastas do jogo e do larp viram `<game-dir>` e `<larp-dir>`. O jogo tem um envio próprio de minidumps para um serviço de terceiros. O launcher não mexe nisso.
+
+**Para onde vai e quem lê:** para um único endereço, um Cloudflare Worker cujo código está em [`worker/`](worker/). A Cloudflare opera a infraestrutura. Só os mantenedores do launcher leem os relatórios, num bucket R2 privado (apagado depois de 30 dias) e/ou num canal privado do Discord. O IP é usado só para limitar o envio a 3 por minuto e não é guardado. Nenhum segredo (como URL de webhook) fica no launcher.
+
+**Ler o seu próprio log:** abra a pasta `Larp\logs\` (há um botão na aba Diagnóstico) e abra o `play.log` no Bloco de Notas. Os crashes ficam em `Larp\data\<TitleId>\crashes.log`. Esses arquivos ficam só no seu PC.
+
+## Transparência (antivírus e revisão)
+
+- Código aberto, sem ofuscação, compilado no GitHub Actions com hash e attestation.
+- **Rede**, e só estes endereços:
+  - `api.github.com/repos/larpcity/larp/releases`, `api.github.com/repos/gamingwithhomie/larp/releases` e `codeberg.org/api/v1/repos/larpcity/larp/releases`, para listar as releases do larp;
+  - downloads só de `github.com/larpcity/larp/releases/download/`, `github.com/gamingwithhomie/larp/releases/download/` e `codeberg.org/larpcity/larp/releases/download/`, e **só se a release publicar SHA-256** (o digest do GitHub ou a tabela nas notas). Sem hash, a instalação é recusada;
+  - o endpoint do relatório, só quando você clica em Enviar.
+- **Sem PowerShell oculto** e sem `-ExecutionPolicy Bypass`. GPU e VRAM são lidas por WMI e pelo registro, em modo só leitura.
+- **Admin só quando você clica**, sempre pelo aviso do Windows (UAC):
+  - exclusão do Windows Defender só para a pasta `cache\pipelines` do larp. O comando exato aparece na tela antes e roda numa janela visível;
+  - `larp.exe nv-profile`, do próprio larp, para o shader heap da NVIDIA.
+- Nenhuma telemetria automática.
+
+## Publicar o Worker (mantenedores)
+
+Precisa de uma conta Cloudflare (o plano gratuito basta) e do Node.js.
 
 ```powershell
-# Install frontend deps
-bun install
-
-# Run in dev mode
-bun run tauri dev
-
-# Build release executable (portable, no installer)
-bun run tauri build --no-bundle
-
-# Build NSIS / MSI installers
-bun run tauri build
+cd worker
+npm install
+npx wrangler login
+npx wrangler r2 bucket create larp-reports
+npx wrangler secret put DISCORD_WEBHOOK_URL   # opcional: cole o webhook de um canal PRIVADO
+npx wrangler deploy
 ```
 
-### Portable Mode
-Create an empty `larp-launcher.json` (containing `{}`) next to `larp-launcher.exe` to store launcher settings beside the executable instead of `%LOCALAPPDATA%\larp-launcher\config.json`. Any `Larp\` folder next to the executable is auto-detected on startup.
+1. No painel da Cloudflare, em **R2 › larp-reports › Settings › Object lifecycle rules**, crie uma regra que apague os objetos depois de 30 dias.
+2. Opcional: limite global por dia. Rode `npx wrangler kv namespace create DAILY`, cole o id no `wrangler.toml` e publique de novo.
+3. Copie a URL que o deploy mostrar (ex.: `https://larp-report.<sua-conta>.workers.dev`). Ponha essa URL em **GitHub › Settings › Secrets and variables › Actions › Variables** como `LARP_REPORT_ENDPOINT`. Não é segredo.
+4. Gere uma nova tag. A próxima release já vem com o envio ligado e mostra o endpoint nas notas.
 
-## License
+Para ler um relatório, abra `reports/<ID>.json` no R2 ou veja a mensagem no canal do Discord.
 
-GPL-3.0-or-later (compatible with `gamingwithhomie/larp`).
+## Compilar do código
+
+Precisa de Node.js 22+ e Rust estável (MSVC).
+
+```powershell
+npm ci
+npx tauri dev                    # desenvolvimento
+$env:LARP_REPORT_ENDPOINT = "https://larp-report.<conta>.workers.dev"   # opcional
+npx tauri build --no-bundle      # src-tauri\target\release\larp-launcher-plus.exe
+cargo test --manifest-path src-tauri/Cargo.toml
+node --test worker/test/
+```
+
+## Licença e créditos
+
+GPL-3.0-or-later (ver [LICENSE](LICENSE)).
+
+- Launcher original: [silviohmartins/launcher-larp](https://github.com/silviohmartins/launcher-larp) (GPL-3.0). O histórico de commits dele está preservado neste repositório.
+- larp: [larpcity/larp](https://github.com/larpcity/larp).

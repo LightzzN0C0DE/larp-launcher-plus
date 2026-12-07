@@ -353,3 +353,15 @@ export interface LogLineEvent {
   level: "info" | "warn" | "error" | "system";
   timestamp: string;
 }
+
+export interface ReportPreview {
+  endpoint: string | null;
+  json: string;
+  bytes: number;
+  logPath: string;
+  logFound: boolean;
+}
+
+export interface ReportSent {
+  id: string;
+}

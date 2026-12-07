@@ -691,24 +691,14 @@ pub fn apply_nv_profile_elevated(larp_dir: &Path, mb: Option<u32>, remove: bool)
     if !exe.is_file() {
         anyhow::bail!("larp.exe não encontrado em {}", exe.display());
     }
-    let exe_esc = exe.display().to_string().replace('\'', "''");
     let args = if remove {
-        "'nv-profile','--remove'".to_owned()
+        "nv-profile --remove".to_owned()
     } else {
-        let val = mb.unwrap_or(2048);
-        format!("'nv-profile','--mb','{val}'")
+        format!("nv-profile --mb {}", mb.unwrap_or(2048))
     };
-    let ps = format!(
-        "$p = Start-Process -FilePath '{}' -ArgumentList @({}) -Verb RunAs -PassThru -Wait; exit $p.ExitCode",
-        exe_esc, args
-    );
-    let mut cmd = Command::new("powershell.exe");
-    cmd.args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", &ps]);
-    #[cfg(windows)]
-    cmd.creation_flags(CREATE_NO_WINDOW);
-    let status = cmd.status().context("solicitando elevação UAC para nv-profile")?;
-    if !status.success() {
-        anyhow::bail!("Operação nv-profile cancelada ou falhou (código {:?})", status.code());
+    let code = crate::shell::run_elevated(&exe, &args).context("solicitando elevação UAC para nv-profile")?;
+    if code != 0 {
+        anyhow::bail!("Operação nv-profile falhou (código {code})");
     }
     Ok(())
 }
@@ -725,22 +715,12 @@ pub fn open_in_explorer(path: &Path, select_file: bool) -> Result<()> {
     Ok(())
 }
 
-/// Opens Windows Settings -> Graphics Settings (`ms-settings:display-advancedgraphics`).
+/// Opens Windows Settings -> Graphics Settings.
 pub fn open_windows_graphics_settings() -> Result<()> {
-    let mut cmd = Command::new("cmd.exe");
-    cmd.args(["/C", "start", "", "ms-settings:display-advancedgraphics"]);
-    #[cfg(windows)]
-    cmd.creation_flags(CREATE_NO_WINDOW);
-    cmd.spawn().context("abrindo configurações gráficas do Windows")?;
-    Ok(())
+    crate::shell::open_graphics_settings()
 }
 
-/// Opens an external URL in the default browser.
+/// Opens an external https URL in the default browser (no `cmd /C start`).
 pub fn open_url(url: &str) -> Result<()> {
-    let mut cmd = Command::new("cmd.exe");
-    cmd.args(["/C", "start", "", url]);
-    #[cfg(windows)]
-    cmd.creation_flags(CREATE_NO_WINDOW);
-    cmd.spawn().context("abrindo navegador")?;
-    Ok(())
+    crate::shell::open_url(url)
 }

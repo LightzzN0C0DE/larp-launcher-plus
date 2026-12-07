@@ -2,14 +2,10 @@ use anyhow::{Context, Result};
 use chrono::{DateTime, Local};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use walkdir::WalkDir;
 
-#[cfg(windows)]
-use std::os::windows::process::CommandExt;
-
 use crate::config::resolve_cache_dir;
-use crate::hardware::{check_defender_exclusion, CREATE_NO_WINDOW};
+use crate::hardware::check_defender_exclusion;
 use crate::models::{CacheOverview, DriverBlobFolder, LauncherConfig};
 
 fn folder_size_and_count(dir: &Path) -> (u64, usize) {
@@ -136,28 +132,16 @@ pub fn clear_cache(cfg: &LauncherConfig, include_shaders: bool) -> Result<()> {
     Ok(())
 }
 
-/// Adds or removes Windows Defender ExclusionPath on `cache\pipelines` with UAC elevation.
+/// Adds or removes a Windows Defender ExclusionPath for `cache\pipelines`.
+/// Runs only on click, in a visible elevated PowerShell window (UAC prompt),
+/// with the exact command shown in the UI beforehand (`defender_command`).
 pub fn toggle_defender_exclusion(cfg: &LauncherConfig, add: bool) -> Result<()> {
     let pipelines_dir = resolve_pipelines_dir(cfg);
     fs::create_dir_all(&pipelines_dir)?;
-    let target = pipelines_dir.display().to_string().replace('\'', "''");
-    let cmdlet = if add {
-        "Add-MpPreference"
-    } else {
-        "Remove-MpPreference"
-    };
-    let inner = format!("{cmdlet} -ExclusionPath '{target}'");
-    let ps = format!(
-        "$p = Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-Command', \"{}\") -Verb RunAs -PassThru -Wait; exit $p.ExitCode",
-        inner.replace('"', "`\"")
-    );
-    let mut cmd = Command::new("powershell.exe");
-    cmd.args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", &ps]);
-    #[cfg(windows)]
-    cmd.creation_flags(CREATE_NO_WINDOW);
-    let status = cmd.status().context("solicitando elevação UAC para Windows Defender")?;
-    if !status.success() {
-        anyhow::bail!("Exclusão do Windows Defender cancelada ou falhou.");
-    }
-    Ok(())
+    crate::shell::run_defender_command(&pipelines_dir, add)
+}
+
+/// The exact command the Defender button runs, for display.
+pub fn defender_command_text(cfg: &LauncherConfig, add: bool) -> String {
+    crate::shell::defender_command(&resolve_pipelines_dir(cfg), add)
 }

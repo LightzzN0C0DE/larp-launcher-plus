@@ -1,0 +1,113 @@
+# LARP Launcher Plus
+
+English · [Português](README.md)
+
+Open-source launcher for **[larp](https://github.com/larpcity/larp)** (the Xbox Series → Windows D3D12 compatibility layer). It supports both the **NVIDIA** and **AMD** builds and adds an **opt-in log report**, so the maintainers can see what breaks on other people's PCs.
+
+It is a fork of [launcher-larp](https://github.com/silviohmartins/launcher-larp) by **silviohmartins** (GPL-3.0), who deserves the credit for the base features. This fork adds the log report, security hardening and the transparency described below.
+
+> This launcher does **not** contain or download any game files. You need your own copy of the game and of larp.
+
+## Features
+
+- **Hybrid mode**: writes larp's native options to `settings.ini` / `menu_style.ini`, so the F10 menu stays live. Only options with no native setting go through environment variables.
+- **Series X / Series S console profile**, input profiles (keyboard and mouse, Xbox, PlayStation), a `controls.ini` editor, and DualSense support (haptics, lightbar, triggers).
+- **Shader precompile** (`LARP_PRELOAD=1`).
+- **One-click pre-flight**: VRAM, game files present, NVIDIA shader heap, and conflicts with Steam Input, DS4Windows and reWASD.
+- **Updater** for the official larp builds (NVIDIA and AMD), with **mandatory SHA-256** (see below).
+- **Live `play.log`** view, crash exit-code reading, a bisect mode and a zip-logs button (`larp zip-logs`).
+- Save backup and restore, mods and cache pages.
+- **Opt-in log report** that shows you exactly what will leave your PC.
+
+## Download and verify
+
+1. Download the ZIP from [Releases](../../releases). GitHub Actions builds it from the tagged source.
+2. Check the hash and compare it with the release table or `SHA256SUMS.txt`:
+   ```powershell
+   Get-FileHash .\larp-launcher-plus.exe
+   ```
+3. Optional build provenance check: `gh attestation verify .\larp-launcher-plus.exe --repo LightzzN0C0DE/larp-launcher-plus`
+4. Unzip it anywhere and run `larp-launcher-plus.exe`. No installer and no admin rights are needed.
+
+## NVIDIA and AMD builds
+
+Both builds are published by the official [`larpcity/larp`](https://github.com/larpcity/larp/releases) repository:
+
+| Build | Release | Assets |
+| --- | --- | --- |
+| NVIDIA | `vX.Y.Z` | `larp-vX.Y.Z-windows-FULL.zip` / `-UPDATE.zip` |
+| AMD | `vX.Y.Z-amd.N` (pre-release) | `larp-vX.Y.Z-amd.N-windows-amd-FULL.zip` / `-UPDATE.zip` |
+
+The **Updater** tab's `auto` channel picks the build that matches your GPU, or you can pin `nvidia` or `amd`. Updates keep your `data\`, `cache\`, `logs\`, `mods\`, `controls.ini`, `options.ini` and `game-dir.txt`.
+
+## Log report (opt-in)
+
+The **Diagnostics & Logs** tab has a **Send a log report** card. Nothing is sent until you:
+
+1. click **Prepare and view the report**, which builds the report on your PC and removes personal data;
+2. read the exact JSON that will be sent, shown in full;
+3. tick the consent box;
+4. click **Send**.
+
+You then get a short ID, such as `LR-7K3Q9XPA`, to paste on Discord.
+
+**What is sent:** the end of larp's `play.log` and `crashes.log`, the larp and launcher versions, GPU, VRAM, driver, RAM, Windows version, and any note you write.
+
+**What is never sent:** game files, dumps, minidumps, saves, screenshots, your user name, PC name or IP, and environment variable values. For example, a path like `C:\Users\Name\...` becomes `C:\Users\<user>\...`, and the game and larp folders become `<game-dir>` and `<larp-dir>`. The game has its own minidump upload to a third-party service. This launcher does not touch it.
+
+**Where it goes and who reads it:** reports go to one address, a Cloudflare Worker whose code is in [`worker/`](worker/). Cloudflare runs the infrastructure. Only the launcher maintainers read the reports, in a private R2 bucket (deleted after 30 days) and/or a private Discord channel. Your IP is used only to rate-limit sends to 3 per minute and is never stored. No secret, such as a webhook URL, is in the launcher.
+
+**Read your own log:** open the `Larp\logs\` folder (there is a button in the Diagnostics tab) and open `play.log` in Notepad. Crashes are logged in `Larp\data\<TitleId>\crashes.log`. These files stay on your PC.
+
+## Transparency (antivirus and reviewers)
+
+- The code is open source and not obfuscated. GitHub Actions builds every release and publishes its hash and a build attestation.
+- **Network** — the launcher contacts only these addresses:
+  - `api.github.com/repos/larpcity/larp/releases`, `api.github.com/repos/gamingwithhomie/larp/releases` and `codeberg.org/api/v1/repos/larpcity/larp/releases`, to list larp releases;
+  - downloads only from `github.com/larpcity/larp/releases/download/`, `github.com/gamingwithhomie/larp/releases/download/` and `codeberg.org/larpcity/larp/releases/download/`, and **only when the release publishes a SHA-256** (GitHub's asset digest or the table in the release notes). Without a hash, the install is refused;
+  - the report endpoint, only when you click Send.
+- **No hidden PowerShell** and no `-ExecutionPolicy Bypass`. GPU and VRAM are read through WMI and a read-only registry query.
+- **Admin rights only on click**, always through the Windows UAC prompt:
+  - a Windows Defender exclusion, only for larp's `cache\pipelines` folder. The exact command is shown first and runs in a visible window;
+  - larp's own `larp.exe nv-profile`, for the NVIDIA shader heap.
+- No automatic telemetry.
+
+## Deploy the Worker (maintainers)
+
+You need a Cloudflare account (the free plan is enough) and Node.js.
+
+```powershell
+cd worker
+npm install
+npx wrangler login
+npx wrangler r2 bucket create larp-reports
+npx wrangler secret put DISCORD_WEBHOOK_URL   # optional: paste a PRIVATE channel's webhook
+npx wrangler deploy
+```
+
+1. In the Cloudflare dashboard, go to **R2 › larp-reports › Settings › Object lifecycle rules** and add a rule that deletes objects after 30 days.
+2. Optional: add a global daily cap. Run `npx wrangler kv namespace create DAILY`, paste the id into `wrangler.toml`, and deploy again.
+3. Copy the URL that the deploy prints, such as `https://larp-report.<account>.workers.dev`. Set it in **GitHub › Settings › Secrets and variables › Actions › Variables** as `LARP_REPORT_ENDPOINT`. It is not a secret.
+4. Push a new tag. That release has report sending enabled and shows the endpoint in its notes.
+
+To read a report, open `reports/<ID>.json` in R2, or find its message in the Discord channel.
+
+## Build from source
+
+You need Node.js 22+ and stable Rust (MSVC).
+
+```powershell
+npm ci
+npx tauri dev
+$env:LARP_REPORT_ENDPOINT = "https://larp-report.<account>.workers.dev"   # optional
+npx tauri build --no-bundle      # src-tauri\target\release\larp-launcher-plus.exe
+cargo test --manifest-path src-tauri/Cargo.toml
+node --test worker/test/
+```
+
+## License and credits
+
+GPL-3.0-or-later (see [LICENSE](LICENSE)).
+
+- Original launcher: [silviohmartins/launcher-larp](https://github.com/silviohmartins/launcher-larp) (GPL-3.0). Its commit history is kept in this repository.
+- larp: [larpcity/larp](https://github.com/larpcity/larp).

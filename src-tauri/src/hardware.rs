@@ -11,15 +11,6 @@ use std::os::windows::process::CommandExt;
 #[cfg(windows)]
 pub const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
-fn hidden_powershell(script: &str) -> Option<String> {
-    let mut cmd = Command::new("powershell.exe");
-    cmd.args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script]);
-    #[cfg(windows)]
-    cmd.creation_flags(CREATE_NO_WINDOW);
-    let out = cmd.output().ok()?;
-    Some(String::from_utf8_lossy(&out.stdout).into_owned())
-}
-
 fn classify_vendor(name: &str) -> String {
     let lc = name.to_ascii_lowercase();
     if lc.contains("nvidia") || lc.contains("geforce") || lc.contains("rtx") || lc.contains("gtx") {
@@ -46,72 +37,87 @@ fn is_integrated_gpu(name: &str, vram_mb: u64) -> bool {
     false
 }
 
-/// Queries accurate GPU list with true >4GB VRAM from Windows registry `qwMemorySize`,
-/// matched to `Win32_VideoController`.
-fn detect_gpus() -> Vec<GpuInfo> {
-    let ps = r#"
-$regMap = @{}
-$keys = Get-ChildItem 'HKLM:\SYSTEM\ControlSet001\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}' -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -match '^\d{4}$' }
-foreach ($k in $keys) {
-    try {
-        $p = Get-ItemProperty $k.PSPath -ErrorAction SilentlyContinue
-        $desc = $p.DriverDesc
-        $qw = $p.'HardwareInformation.qwMemorySize'
-        if ($desc -and $qw) {
-            $bytes = if ($qw -is [byte[]]) { [BitConverter]::ToUInt64($qw, 0) } else { [uint64]$qw }
-            if ($bytes -gt 0) { $regMap[$desc.Trim()] = [math]::Round($bytes / 1MB) }
-        }
-    } catch {}
-}
-$vcs = Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue
-$list = @()
-foreach ($vc in $vcs) {
-    if (-not $vc.Name) { continue }
-    $n = $vc.Name.Trim()
-    $vram = if ($regMap.ContainsKey($n)) { [uint64]$regMap[$n] } elseif ($vc.AdapterRAM) { [math]::Round([uint64]$vc.AdapterRAM / 1MB) } else { 0 }
-    $list += [PSCustomObject]@{ name = $n; vramMb = $vram; driver = ($vc.DriverVersion -as [string]) }
-}
-$list | ConvertTo-Json -Compress
-"#;
-    let Some(raw) = hidden_powershell(ps) else {
-        return Vec::new();
-    };
-    let trimmed = raw.trim();
-    if trimmed.is_empty() {
-        return Vec::new();
-    }
-
+/// GPU list without spawning any process: names/driver from WMI
+/// (`Win32_VideoController`, via COM) and true >4 GB VRAM from the display class
+/// key `HardwareInformation.qwMemorySize` in the registry (read-only).
+pub fn detect_gpus() -> Vec<GpuInfo> {
     #[derive(serde::Deserialize)]
-    struct RawGpu {
-        name: String,
-        #[serde(rename = "vramMb")]
-        vram_mb: u64,
-        driver: Option<String>,
+    #[serde(rename = "Win32_VideoController")]
+    #[serde(rename_all = "PascalCase")]
+    struct Vc {
+        name: Option<String>,
+        driver_version: Option<String>,
+        #[serde(rename = "AdapterRAM")]
+        adapter_ram: Option<u32>,
     }
 
-    let parsed: Vec<RawGpu> = if trimmed.starts_with('[') {
-        serde_json::from_str(trimmed).unwrap_or_default()
-    } else {
-        serde_json::from_str::<RawGpu>(trimmed)
-            .map(|g| vec![g])
-            .unwrap_or_default()
-    };
+    let reg_vram = registry_vram_map();
+    let vcs: Vec<Vc> = (|| -> Option<Vec<Vc>> {
+        let con = wmi::WMIConnection::new().ok()?;
+        con.query::<Vc>().ok()
+    })()
+    .unwrap_or_default();
 
-    parsed
-        .into_iter()
-        .filter(|g| !g.name.to_ascii_lowercase().contains("virtual") && !g.name.to_ascii_lowercase().contains("parsec"))
-        .map(|g| {
-            let vendor = classify_vendor(&g.name);
-            let integrated = is_integrated_gpu(&g.name, g.vram_mb);
-            GpuInfo {
-                name: g.name,
-                vendor,
-                vram_mb: g.vram_mb,
-                driver_version: g.driver.unwrap_or_default(),
-                is_integrated: integrated,
+    vcs.into_iter()
+        .filter_map(|vc| {
+            let name = vc.name?.trim().to_owned();
+            let lc = name.to_ascii_lowercase();
+            if name.is_empty() || lc.contains("virtual") || lc.contains("parsec") {
+                return None;
             }
+            let vram_mb = reg_vram
+                .iter()
+                .find(|(desc, _)| desc.eq_ignore_ascii_case(&name))
+                .map(|(_, mb)| *mb)
+                .unwrap_or_else(|| vc.adapter_ram.map(|b| b as u64 / (1024 * 1024)).unwrap_or(0));
+            let vendor = classify_vendor(&name);
+            let integrated = is_integrated_gpu(&name, vram_mb);
+            Some(GpuInfo {
+                name,
+                vendor,
+                vram_mb,
+                driver_version: vc.driver_version.unwrap_or_default(),
+                is_integrated: integrated,
+            })
         })
         .collect()
+}
+
+#[cfg(windows)]
+fn registry_vram_map() -> Vec<(String, u64)> {
+    use winreg::enums::HKEY_LOCAL_MACHINE;
+    use winreg::RegKey;
+    let mut out = Vec::new();
+    let Ok(class) = RegKey::predef(HKEY_LOCAL_MACHINE).open_subkey(
+        r"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}",
+    ) else {
+        return out;
+    };
+    for sub in class.enum_keys().flatten() {
+        if sub.len() != 4 || !sub.chars().all(|c| c.is_ascii_digit()) {
+            continue;
+        }
+        let Ok(k) = class.open_subkey(&sub) else { continue };
+        let Ok(desc) = k.get_value::<String, _>("DriverDesc") else { continue };
+        let bytes = k
+            .get_value::<u64, _>("HardwareInformation.qwMemorySize")
+            .ok()
+            .or_else(|| {
+                k.get_raw_value("HardwareInformation.qwMemorySize").ok().and_then(|v| {
+                    let b = v.bytes;
+                    (b.len() >= 8).then(|| u64::from_le_bytes(b[..8].try_into().unwrap()))
+                })
+            });
+        if let Some(b) = bytes.filter(|b| *b > 0) {
+            out.push((desc.trim().to_owned(), b / (1024 * 1024)));
+        }
+    }
+    out
+}
+
+#[cfg(not(windows))]
+fn registry_vram_map() -> Vec<(String, u64)> {
+    Vec::new()
 }
 
 /// Queries `larp.exe nv-profile` without admin rights.
@@ -142,19 +148,11 @@ pub fn query_nv_profile(larp_dir: &Path) -> (Option<u32>, String) {
     (mb, combined)
 }
 
-/// Checks if `pipelines_dir` is already present in Windows Defender ExclusionPath.
-pub fn check_defender_exclusion(pipelines_dir: &Path) -> Option<bool> {
-    let target = pipelines_dir.display().to_string().replace('\'', "''");
-    let ps = format!(
-        "try {{ $p = (Get-MpPreference -ErrorAction Stop).ExclusionPath; if ($p -and ($p | Where-Object {{ $_.TrimEnd('\\') -ieq '{}'.TrimEnd('\\') }})) {{ 'YES' }} else {{ 'NO' }} }} catch {{ 'ERR' }}",
-        target
-    );
-    let out = hidden_powershell(&ps)?;
-    match out.trim() {
-        "YES" => Some(true),
-        "NO" => Some(false),
-        _ => None,
-    }
+/// Reading Defender's exclusion list needs admin rights, and the launcher never
+/// runs hidden PowerShell, so the state is reported as unknown (None). The UI
+/// shows the exact command and runs it only on click, through UAC.
+pub fn check_defender_exclusion(_pipelines_dir: &Path) -> Option<bool> {
+    None
 }
 
 /// Detects running processes known to conflict with LARP's native DualSense / SDL3 / Raw Input handling.

@@ -23,6 +23,20 @@ struct ApiAsset {
     browser_download_url: String,
     #[serde(default)]
     size: u64,
+    /// GitHub publishes the asset hash as `sha256:<hex>`.
+    #[serde(default)]
+    digest: Option<String>,
+}
+
+/// Hosts the launcher accepts release downloads from.
+const ALLOWED_DOWNLOAD_PREFIXES: &[&str] = &[
+    "https://github.com/larpcity/larp/releases/download/",
+    "https://github.com/gamingwithhomie/larp/releases/download/",
+    "https://codeberg.org/larpcity/larp/releases/download/",
+];
+
+fn is_allowed_download(url: &str) -> bool {
+    ALLOWED_DOWNLOAD_PREFIXES.iter().any(|p| url.starts_with(p)) && !url.contains("..")
 }
 
 #[derive(Deserialize)]
@@ -125,7 +139,14 @@ fn convert_releases(raw: Vec<ApiRelease>, source: &str) -> Vec<ReleaseInfo> {
                 .filter(|a| a.name.to_ascii_lowercase().ends_with(".zip"))
                 .map(|a| {
                     let (kind, channel) = classify_asset(&a.name);
-                    let sha256 = sha_map.get(&a.name.to_ascii_lowercase()).cloned();
+                    // Prefer GitHub's own asset digest; fall back to the table in the notes.
+                    let sha256 = a
+                        .digest
+                        .as_deref()
+                        .and_then(|d| d.strip_prefix("sha256:"))
+                        .filter(|h| h.len() == 64 && h.chars().all(|c| c.is_ascii_hexdigit()))
+                        .map(|h| h.to_ascii_uppercase())
+                        .or_else(|| sha_map.get(&a.name.to_ascii_lowercase()).cloned());
                     ReleaseAssetInfo {
                         name: a.name,
                         download_url: a.browser_download_url,
@@ -208,6 +229,15 @@ pub async fn download_and_apply_release(
         );
     };
 
+    // Never download-and-run anything that is not an official larp release
+    // with a published SHA-256.
+    if !is_allowed_download(&asset.download_url) {
+        anyhow::bail!("Download recusado: origem fora das releases oficiais do larp ({}).", asset.download_url);
+    }
+    let Some(expected_sha) = asset.sha256.clone() else {
+        anyhow::bail!("Esta release não publica SHA-256 para {}; instalação recusada por segurança.", asset.name);
+    };
+
     emit("downloading", 0.0, 0, asset.size_bytes, &format!("Baixando {}...", asset.name));
 
     let client = reqwest::Client::builder()
@@ -251,13 +281,11 @@ pub async fn download_and_apply_release(
     // SHA-256 verification
     emit("verifying", 80.0, downloaded, total, "Verificando integridade SHA-256...");
     let actual_sha = format!("{:X}", hasher.finalize());
-    if let Some(expected) = &asset.sha256 {
-        if !actual_sha.eq_ignore_ascii_case(expected.trim()) {
-            let _ = fs::remove_file(&tmp_path);
-            anyhow::bail!(
-                "SHA-256 incompatível! Esperado: {expected}, Obtido: {actual_sha}. Arquivo descartado por segurança."
-            );
-        }
+    if !actual_sha.eq_ignore_ascii_case(expected_sha.trim()) {
+        let _ = fs::remove_file(&tmp_path);
+        anyhow::bail!(
+            "SHA-256 incompatível! Esperado: {expected_sha}, Obtido: {actual_sha}. Arquivo descartado por segurança."
+        );
     }
 
     // Safe ZIP extraction preserving user files
@@ -347,8 +375,12 @@ fn extract_release_zip_safely(zip_path: &Path, larp_dir: &Path) -> Result<()> {
 
     for i in 0..archive.len() {
         let mut entry = archive.by_index(i)?;
-        let raw_name = entry.name().replace('\\', "/");
-        if raw_name.contains("..") || raw_name.starts_with('/') {
+        // `enclosed_name` rejects absolute paths, drive letters and `..`.
+        let Some(safe) = entry.enclosed_name() else {
+            continue;
+        };
+        let raw_name = safe.to_string_lossy().replace('\\', "/");
+        if raw_name.contains("..") || raw_name.starts_with('/') || raw_name.contains(':') {
             continue;
         }
 
@@ -398,6 +430,33 @@ fn extract_release_zip_safely(zip_path: &Path, larp_dir: &Path) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_official_hosts_and_github_digest() {
+        assert!(is_allowed_download("https://github.com/larpcity/larp/releases/download/v1.2.3/larp-v1.2.3-windows-FULL.zip"));
+        assert!(!is_allowed_download("https://github.com/evil/larp/releases/download/v1/x.zip"));
+        assert!(!is_allowed_download("https://github.com/larpcity/larp/releases/download/../../evil/x.zip"));
+        assert!(!is_allowed_download("http://github.com/larpcity/larp/releases/download/v1/x.zip"));
+        let raw = vec![ApiRelease {
+            tag_name: "v1.2.3-amd.1".into(),
+            name: String::new(),
+            published_at: String::new(),
+            prerelease: true,
+            draft: false,
+            body: None,
+            html_url: String::new(),
+            assets: vec![ApiAsset {
+                name: "larp-v1.2.3-amd.1-windows-amd-FULL.zip".into(),
+                browser_download_url: "https://github.com/larpcity/larp/releases/download/v1.2.3-amd.1/larp-v1.2.3-amd.1-windows-amd-FULL.zip".into(),
+                size: 1,
+                digest: Some(format!("sha256:{}", "ab".repeat(32))),
+            }],
+        }];
+        let rel = convert_releases(raw, "github");
+        assert_eq!(rel[0].assets[0].channel, "amd");
+        assert_eq!(rel[0].assets[0].kind, "full");
+        assert_eq!(rel[0].assets[0].sha256.as_deref(), Some("AB".repeat(32).as_str()));
+    }
 
     #[test]
     fn parses_v120_release_metadata_and_preserves_user_paths() {

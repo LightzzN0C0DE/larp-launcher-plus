@@ -1,0 +1,27 @@
+name = "larp-report"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+# Per-IP burst limit: 3 reports per 60 s. The IP is only the limiter key.
+[[ratelimits]]
+name = "REPORT_LIMITER"
+namespace_id = "1001"
+simple = { limit = 3, period = 60 }
+
+# Where reports are kept. Create it first: `npx wrangler r2 bucket create larp-reports`
+# Add a lifecycle rule in the dashboard (R2 > larp-reports > Settings) to delete after 30 days.
+[[r2_buckets]]
+binding = "REPORTS"
+bucket_name = "larp-reports"
+
+# Optional global daily cap. Create with `npx wrangler kv namespace create DAILY`
+# and paste the id below, then uncomment.
+# [[kv_namespaces]]
+# binding = "DAILY"
+# id = "<paste id>"
+
+[vars]
+DAILY_CAP = "500"
+
+# Optional Discord channel: `npx wrangler secret put DISCORD_WEBHOOK_URL`
+# The webhook URL lives only in Cloudflare, never in the launcher.
