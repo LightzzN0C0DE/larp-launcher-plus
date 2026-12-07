@@ -54,6 +54,7 @@ export const ptBR: Record<string, string> = {
 
   "health.larp_runtime": "Runtime LARP",
   "health.game_dir": "Arquivos do Jogo",
+  "health.source_tree": "Pasta do código-fonte do larp",
   "health.ttdb_graphics": "Banco de Texturas (ttdb_graphics)",
   "health.nv_heap": "NVIDIA Shader Heap (0x001ABC0F)",
   "health.amd_channel": "Canal AMD Radeon",

@@ -1,6 +1,6 @@
 [package]
 name = "larp-launcher-plus"
-version = "1.4.1"
+version = "1.4.2"
 description = "Community desktop launcher for gamingwithhomie/larp (Xbox Series to Windows D3D12 compatibility layer)"
 authors = ["LARP Launcher Contributors", "silviohmartins (original launcher-larp)", "LightzzN0C0DE"]
 license = "GPL-3.0-or-later"

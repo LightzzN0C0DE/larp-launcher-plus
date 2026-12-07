@@ -54,6 +54,7 @@ export const en: Record<string, string> = {
 
   "health.larp_runtime": "LARP Runtime",
   "health.game_dir": "Game Files",
+  "health.source_tree": "larp source folder",
   "health.ttdb_graphics": "Texture DB (ttdb_graphics)",
   "health.nv_heap": "NVIDIA Shader Heap (0x001ABC0F)",
   "health.amd_channel": "AMD Radeon Channel",

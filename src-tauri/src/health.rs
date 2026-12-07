@@ -1,7 +1,58 @@
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
+use crate::config::{resolve_cache_dir, resolve_data_dir};
 use crate::models::{HardwareInfo, HealthCheckItem, HealthReport, LauncherConfig};
+
+/// larp's own marker file at the root of its source tree. larp refuses to
+/// write game-derived data (caches, data) anywhere below a folder holding it
+/// (larp-core `policy.rs`, `ensure_outside_repo`) and exits at startup.
+const LARP_ROOT_MARKER: &str = ".larp-root";
+
+/// The first cache/data folder larp would refuse, with the folder holding the
+/// marker. Same rule as larp: the path's own ancestors, and those of its
+/// longest existing prefix once resolved (so junctions count too).
+pub fn source_tree_conflict(cfg: &LauncherConfig) -> Option<(PathBuf, PathBuf)> {
+    let mut outputs = vec![resolve_cache_dir(cfg), resolve_data_dir(cfg)];
+    if !cfg.pipeline_cache_dir.trim().is_empty() {
+        outputs.push(PathBuf::from(cfg.pipeline_cache_dir.trim()));
+    }
+    outputs
+        .into_iter()
+        .find_map(|out| marker_above(&out).map(|root| (out, root)))
+}
+
+fn marker_above(path: &Path) -> Option<PathBuf> {
+    let mut candidates = vec![path.to_path_buf()];
+    let mut prefix = path;
+    loop {
+        if let Ok(resolved) = fs::canonicalize(prefix) {
+            candidates.push(resolved);
+            break;
+        }
+        match prefix.parent() {
+            Some(parent) => prefix = parent,
+            None => break,
+        }
+    }
+    candidates.iter().find_map(|c| {
+        c.ancestors()
+            .find(|a| a.join(LARP_ROOT_MARKER).is_file())
+            .map(|a| PathBuf::from(a.display().to_string().trim_start_matches(r"\\?\")))
+    })
+}
+
+/// User-facing explanation (pt-BR, like the other health details).
+pub fn source_tree_message(out: &Path, root: &Path) -> String {
+    format!(
+        "O larp recusa gravar cache e dados em {}: a pasta {} tem o arquivo .larp-root (marca a raiz do código-fonte do larp) e o jogo fecha logo ao abrir. \
+         Mova a pasta Larp para fora de {}, apague {}\\.larp-root se você não usa o código-fonte, ou escolha outra pasta de cache e dados na aba Cache.",
+        out.display(),
+        root.display(),
+        root.display(),
+        root.display()
+    )
+}
 
 const EXPECTED_TTDB_GRAPHICS_SIZE: u64 = 34_411_776;
 
@@ -240,6 +291,18 @@ pub fn evaluate_health(cfg: &LauncherConfig, hw: &HardwareInfo) -> HealthReport 
         });
     }
 
+    // 7b. Cache/data inside a larp source tree: larp exits at startup
+    if let Some((out, root)) = source_tree_conflict(cfg) {
+        ready = false;
+        items.push(HealthCheckItem {
+            id: "source_tree".into(),
+            status: "error".into(),
+            title_key: "health.source_tree".into(),
+            detail: source_tree_message(&out, &root),
+            action: None,
+        });
+    }
+
     // 8. Windows Defender cache exclusion info
     if hw.defender_excluded == Some(false) {
         items.push(HealthCheckItem {
@@ -257,5 +320,32 @@ pub fn evaluate_health(cfg: &LauncherConfig, hw: &HardwareInfo) -> HealthReport 
         recommended_console,
         recommended_stream_budget,
         recommended_nv_heap,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn finds_larp_root_marker_above_outputs() {
+        let base = std::env::temp_dir().join(format!("llp-root-{}", std::process::id()));
+        let larp = base.join("src").join("Larp");
+        fs::create_dir_all(&larp).unwrap();
+        let mut cfg = LauncherConfig::default();
+        cfg.larp_dir = larp.display().to_string();
+        assert!(source_tree_conflict(&cfg).is_none());
+
+        fs::write(base.join("src").join(LARP_ROOT_MARKER), "").unwrap();
+        let (out, root) = source_tree_conflict(&cfg).expect("marker above cache must be found");
+        assert!(out.ends_with("cache"));
+        assert!(root.ends_with("src"));
+
+        // A custom cache/data folder outside the tree clears it.
+        let elsewhere = base.join("elsewhere");
+        cfg.custom_cache_dir = elsewhere.join("cache").display().to_string();
+        cfg.custom_data_dir = elsewhere.join("data").display().to_string();
+        assert!(source_tree_conflict(&cfg).is_none());
+        let _ = fs::remove_dir_all(&base);
     }
 }

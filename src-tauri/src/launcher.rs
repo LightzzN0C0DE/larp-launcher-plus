@@ -149,6 +149,9 @@ pub fn launch_larp(app: &AppHandle, state: &AppState, preload_only: bool) -> Res
         anyhow::bail!("game_scarlett_master.exe não encontrado em {}", game_exe.display());
     }
 
+    if let Some((out, root)) = crate::health::source_tree_conflict(&cfg) {
+        anyhow::bail!(crate::health::source_tree_message(&out, &root));
+    }
     let cache_dir = resolve_cache_dir(&cfg);
     let data_dir = resolve_data_dir(&cfg);
     let title_data_dir = resolve_title_data_dir(&cfg);
