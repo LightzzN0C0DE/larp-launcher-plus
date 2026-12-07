@@ -6,6 +6,7 @@ mod health;
 mod ini;
 mod launcher;
 mod models;
+mod ports;
 mod report;
 mod shell;
 mod mods;
@@ -384,19 +385,95 @@ async fn check_releases() -> Result<Vec<ReleaseInfo>, String> {
     updater::fetch_releases().await.map_err(err_str)
 }
 
+/// With `target_dir`, installs the FULL package as a new port there and makes
+/// it the active one; without, updates the active port.
 #[tauri::command]
 async fn install_release(
     app: AppHandle,
     state: State<'_, AppState>,
     asset: ReleaseAssetInfo,
+    target_dir: Option<String>,
 ) -> Result<BuildInfo, String> {
     if state.runtime.lock().unwrap().running {
         return Err("Feche o jogo antes de aplicar uma atualização.".into());
     }
     let cfg = state.config.lock().unwrap().clone();
-    updater::download_and_apply_release(&app, &cfg, asset)
+    let target = target_dir.filter(|t| !t.trim().is_empty()).map(PathBuf::from);
+    let build = updater::download_and_apply_release(&app, &cfg, asset, target.clone())
         .await
-        .map_err(err_str)
+        .map_err(err_str)?;
+    if let Some(t) = target {
+        activate_port(&state, &t)?;
+    }
+    Ok(build)
+}
+
+/// Installs a larp zip from disk as a new port in `target_dir` and activates it.
+#[tauri::command]
+async fn install_local_port(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    zip_path: String,
+    target_dir: String,
+) -> Result<BuildInfo, String> {
+    if state.runtime.lock().unwrap().running {
+        return Err("Feche o jogo antes de instalar um port.".into());
+    }
+    let target = PathBuf::from(target_dir.trim());
+    let (zip, t) = (PathBuf::from(zip_path), target.clone());
+    let build = tokio::task::spawn_blocking(move || updater::install_local_zip(&app, &zip, &t))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(err_str)?;
+    activate_port(&state, &target)?;
+    Ok(build)
+}
+
+fn activate_port(state: &State<'_, AppState>, dir: &Path) -> Result<(), String> {
+    let mut cfg = state.config.lock().unwrap();
+    ports::remember_and_activate(&mut cfg, dir);
+    save_config(&cfg).map_err(err_str)
+}
+
+/// The ports on this PC (saved, active and found in the usual folders).
+#[tauri::command]
+async fn list_ports(state: State<'_, AppState>) -> Result<Vec<ports::PortInfo>, String> {
+    let cfg = state.config.lock().unwrap().clone();
+    tokio::task::spawn_blocking(move || ports::list_ports(&cfg))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+/// Switches to (and remembers) a port folder; accepts the folder or its parent.
+#[tauri::command]
+fn use_port(state: State<'_, AppState>, dir: String) -> Result<LauncherConfig, String> {
+    if state.runtime.lock().unwrap().running {
+        return Err("Feche o jogo antes de trocar de port.".into());
+    }
+    let root = ports::larp_root_in(Path::new(dir.trim()))
+        .ok_or("Essa pasta não tem um larp (bin\\larp.exe). Escolha a pasta do port, a que tem bin\\ dentro.")?;
+    activate_port(&state, &root)?;
+    Ok(state.config.lock().unwrap().clone())
+}
+
+/// Takes a port off the player's list (files stay on disk).
+#[tauri::command]
+fn forget_port(state: State<'_, AppState>, dir: String) -> Result<LauncherConfig, String> {
+    let mut cfg = state.config.lock().unwrap();
+    let key = dir.trim().to_ascii_lowercase();
+    cfg.ports.retain(|p| p.trim().to_ascii_lowercase() != key);
+    save_config(&cfg).map_err(err_str)?;
+    Ok(cfg.clone())
+}
+
+#[tauri::command]
+fn default_ports_root() -> String {
+    ports::default_ports_root().to_string_lossy().into_owned()
+}
+
+#[tauri::command]
+async fn list_launcher_releases() -> Result<Vec<selfupdate::LauncherRelease>, String> {
+    selfupdate::list().await.map_err(err_str)
 }
 
 #[tauri::command]
@@ -424,6 +501,12 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             get_config,
             update_config,
+            install_local_port,
+            list_ports,
+            use_port,
+            forget_port,
+            default_ports_root,
+            list_launcher_releases,
             get_build_info,
             get_hardware_and_health,
             get_native_settings,

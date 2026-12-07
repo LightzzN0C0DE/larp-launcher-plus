@@ -21,6 +21,8 @@ import type {
   LauncherUpdate,
 } from "../lib/types";
 import { SectionCard, StatusPill, ToggleRow } from "../components/Field";
+import { PortsCard } from "../components/PortsCard";
+import { LauncherReleases } from "../components/LauncherReleases";
 
 export function UpdaterPage({
   config,
@@ -33,6 +35,11 @@ export function UpdaterPage({
   onCheckReleases,
   onUpdateConfig,
   onInstallAsset,
+  onInstallNewPort,
+  portsKey,
+  onPortsChanged,
+  onError,
+  onInfo,
   launcherUpdate,
   onApplyLauncherUpdate,
 }: {
@@ -46,6 +53,11 @@ export function UpdaterPage({
   onCheckReleases: () => void;
   onUpdateConfig: (next: LauncherConfig) => void;
   onInstallAsset: (asset: ReleaseAssetInfo) => void;
+  onInstallNewPort: (asset: ReleaseAssetInfo, tag: string) => void;
+  portsKey: number;
+  onPortsChanged: () => Promise<void>;
+  onError: (msg: string) => void;
+  onInfo: (msg: string) => void;
   launcherUpdate: LauncherUpdate | null;
   onApplyLauncherUpdate: () => void;
 }) {
@@ -181,6 +193,14 @@ export function UpdaterPage({
         </SectionCard>
       </div>
 
+      <PortsCard
+        running={processStatus.running}
+        refreshKey={portsKey}
+        onChanged={onPortsChanged}
+        onError={onError}
+        onInfo={onInfo}
+      />
+
       {/* The launcher itself */}
       <SectionCard title={t("launcher.title")} subtitle={t("launcher.subtitle")}>
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -223,6 +243,8 @@ export function UpdaterPage({
             onChange={(v) => onUpdateConfig({ ...config, launcherAutoUpdate: v })}
           />
         </div>
+        <div className="mt-4 mb-2 text-[12px] font-medium text-[#9A9AA4]">{t("launcher.versions")}</div>
+        <LauncherReleases />
       </SectionCard>
 
       {/* Live download / verify / extract progress */}
@@ -319,7 +341,7 @@ export function UpdaterPage({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  {updateAsset && (
+                  {updateAsset && build.larpExeExists && (
                     <button
                       type="button"
                       disabled={isInstalling || processStatus.running}
@@ -330,7 +352,7 @@ export function UpdaterPage({
                       {t("updater.installUpdate")} ({formatBytes(updateAsset.sizeBytes)})
                     </button>
                   )}
-                  {fullAsset && (
+                  {fullAsset && build.larpExeExists && (
                     <button
                       type="button"
                       disabled={isInstalling || processStatus.running}
@@ -338,7 +360,22 @@ export function UpdaterPage({
                       className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.12] bg-[#1C1C1F] px-3 py-2 text-xs font-medium text-[#EDEDEF] hover:bg-[#26262A] disabled:opacity-40"
                     >
                       <Package className="h-3.5 w-3.5 text-[#46C28E]" />
-                      FULL ({formatBytes(fullAsset.sizeBytes)})
+                      {build.larpExeExists ? t("updater.fullOver") : "FULL"} ({formatBytes(fullAsset.sizeBytes)})
+                    </button>
+                  )}
+                  {fullAsset && (
+                    <button
+                      type="button"
+                      disabled={isInstalling || processStatus.running}
+                      onClick={() => onInstallNewPort(fullAsset, rel.tagName)}
+                      className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold disabled:opacity-40 ${
+                        build.larpExeExists
+                          ? "border border-[#46C28E]/40 bg-[#46C28E]/10 text-[#46C28E] hover:bg-[#46C28E]/20"
+                          : "bg-[#FF6436] text-[#1A0D07] hover:bg-[#FF7A52]"
+                      }`}
+                    >
+                      <DownloadCloud className="h-3.5 w-3.5" />
+                      {t("updater.newPort")}
                     </button>
                   )}
                   <button

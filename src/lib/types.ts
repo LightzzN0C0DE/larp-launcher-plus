@@ -94,6 +94,8 @@ export interface LauncherConfig {
   pipelineCacheDir: string;
   updateChannel: "auto" | "nvidia" | "amd";
   larpSource: "official" | "plus";
+  /** Larp builds ("ports") the player added or installed. */
+  ports: string[];
   launcherAutoUpdate: boolean;
   autoGpuDiag: boolean;
   consoleProfile: "series-x" | "series-s";
@@ -220,6 +222,23 @@ export interface HealthReport {
   recommendedConsole: "series-x" | "series-s";
   recommendedStreamBudget: number | null;
   recommendedNvHeap: number;
+}
+
+export interface PortInfo {
+  dir: string;
+  version: string;
+  channel: string;
+  active: boolean;
+  saved: boolean;
+}
+
+export interface LauncherRelease {
+  version: string;
+  name: string;
+  publishedAt: string;
+  notes: string;
+  url: string;
+  current: boolean;
 }
 
 export interface CrashDiagnosis {

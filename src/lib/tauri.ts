@@ -19,6 +19,8 @@ import type {
   SaveBackupItem,
   SavesOverview,
   LauncherUpdate,
+  LauncherRelease,
+  PortInfo,
 } from "./types";
 
 export const api = {
@@ -79,7 +81,15 @@ export const api = {
     invoke<ReportSent>("send_log_report", { reviewedJson, consent }),
 
   checkReleases: () => invoke<ReleaseInfo[]>("check_releases"),
-  installRelease: (asset: ReleaseAssetInfo) => invoke<BuildInfo>("install_release", { asset }),
+  installRelease: (asset: ReleaseAssetInfo, targetDir?: string) =>
+    invoke<BuildInfo>("install_release", { asset, targetDir: targetDir ?? null }),
+  installLocalPort: (zipPath: string, targetDir: string) =>
+    invoke<BuildInfo>("install_local_port", { zipPath, targetDir }),
+  listPorts: () => invoke<PortInfo[]>("list_ports"),
+  usePort: (dir: string) => invoke<LauncherConfig>("use_port", { dir }),
+  forgetPort: (dir: string) => invoke<LauncherConfig>("forget_port", { dir }),
+  defaultPortsRoot: () => invoke<string>("default_ports_root"),
+  listLauncherReleases: () => invoke<LauncherRelease[]>("list_launcher_releases"),
 
   openPath: (path: string, selectFile = false) => invoke<void>("open_path", { path, selectFile }),
   openGraphicsSettings: () => invoke<void>("open_graphics_settings"),

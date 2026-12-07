@@ -410,6 +410,42 @@ export function App() {
     }
   };
 
+  // Bumped after a port is installed, so the ports card looks again.
+  const [portsKey, setPortsKey] = useState(0);
+
+  /** After switching or installing a port: the active folder changed. */
+  const reloadAfterPortChange = async () => {
+    const cfg = await api.getConfig();
+    setConfig(cfg);
+    setNativeSettings(await api.getNativeSettings());
+    await refreshHealthAndBuild();
+  };
+
+  /** Installs a FULL package as a new port (side by side with the others) and
+   *  makes it the active one. Works with no larp folder at all. */
+  const handleInstallNewPort = async (asset: ReleaseAssetInfo, tag: string) => {
+    try {
+      const root = await api.defaultPortsRoot();
+      const name = `Larp-${tag}`.replace(/[^\w.-]+/g, "-");
+      const useDefault = await api.askYesNo(
+        `Instalar ${asset.name} como um port novo em:\n${root}\\${name}\n\n` +
+          `Sim = nessa pasta. Não = escolher outra pasta.\n` +
+          `Os outros ports continuam instalados; você troca entre eles na lista de Ports.`,
+        "Onde instalar o port?"
+      );
+      const parent = useDefault ? root : await api.pickFolder("Escolha onde criar a pasta do port");
+      if (!parent) return;
+      const nextBuild = await api.installRelease(asset, `${parent}\\${name}`);
+      setBuild(nextBuild);
+      await reloadAfterPortChange();
+      setPortsKey((k) => k + 1);
+      notify("ok", `Port ${nextBuild.version} instalado e ativo.`);
+    } catch (e) {
+      setUpdateProgress(null);
+      notify("error", String(e));
+    }
+  };
+
   const handleInstallAsset = async (asset: ReleaseAssetInfo) => {
     try {
       // A self-built larp (no BUILD.txt) would be overwritten: ask first.
@@ -621,6 +657,11 @@ Pré-compilar agora? O larp compila os pipelines e fecha sozinho; ` +
                 onCheckReleases={handleCheckReleases}
                 onUpdateConfig={handleUpdateConfig}
                 onInstallAsset={handleInstallAsset}
+                onInstallNewPort={handleInstallNewPort}
+                portsKey={portsKey}
+                onPortsChanged={reloadAfterPortChange}
+                onError={(m) => notify("error", m)}
+                onInfo={(m) => notify("ok", m)}
                 launcherUpdate={launcherUpdate}
                 onApplyLauncherUpdate={() =>
                   api.applyLauncherUpdate().catch((e) => notify("error", String(e)))

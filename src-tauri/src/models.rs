@@ -34,6 +34,8 @@ pub struct LauncherConfig {
     pub update_channel: String, // "auto" | "nvidia" | "amd"
     /// Where larp builds come from: "official" (larpcity) or "plus" (our fork).
     pub larp_source: String,
+    /// Larp builds ("ports") the player added or installed; `larp_dir` is the active one.
+    pub ports: Vec<String>,
     /// Check for a new launcher release at start and install it (verified).
     pub launcher_auto_update: bool,
     /// After a GPU crash (device removed/hung/reset), turn on larp's
@@ -66,6 +68,7 @@ impl Default for LauncherConfig {
             pipeline_cache_dir: String::new(),
             update_channel: "auto".to_owned(),
             larp_source: "official".to_owned(),
+            ports: Vec::new(),
             launcher_auto_update: true,
             auto_gpu_diag: true,
             console_profile: "series-x".to_owned(),

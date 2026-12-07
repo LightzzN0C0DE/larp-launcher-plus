@@ -223,14 +223,21 @@ async fn fetch_official(client: &reqwest::Client) -> Result<Vec<ReleaseInfo>> {
 /// Downloads an UPDATE or FULL release ZIP, verifies SHA-256 (when published),
 /// and safely extracts over `larp_dir` WITHOUT ever touching `data\`, `cache\`,
 /// `logs\`, `mods\`, `mfg\`, `game-dir.txt`, `controls.ini`, or `options.ini`.
+/// With `target`, installs a new port in that folder (FULL packages only);
+/// otherwise updates the active one.
 pub async fn download_and_apply_release(
     app: &AppHandle,
     cfg: &LauncherConfig,
     asset: ReleaseAssetInfo,
+    target: Option<PathBuf>,
 ) -> Result<BuildInfo> {
-    let larp_dir = PathBuf::from(cfg.larp_dir.trim());
+    let new_port = target.is_some();
+    let larp_dir = target.unwrap_or_else(|| PathBuf::from(cfg.larp_dir.trim()));
     if larp_dir.as_os_str().is_empty() {
-        anyhow::bail!("Configure a pasta Larp antes de instalar atualizações.");
+        anyhow::bail!("Nenhum port instalado: use \"Instalar como novo port\" no pacote FULL.");
+    }
+    if new_port && asset.kind != "full" {
+        anyhow::bail!("Um port novo precisa do pacote FULL ({} é só atualização).", asset.name);
     }
     fs::create_dir_all(&larp_dir)?;
 
@@ -331,6 +338,43 @@ pub async fn download_and_apply_release(
         downloaded,
         total,
         &format!("Atualizado para {} (SHA-256 verificado).", build.version),
+    );
+    Ok(build)
+}
+
+/// Installs a larp zip the player chose on disk (a build from somewhere else)
+/// as a new port in `target`. No hash to check: the player vouches for it.
+pub fn install_local_zip(app: &AppHandle, zip_path: &Path, target: &Path) -> Result<BuildInfo> {
+    if !zip_path.is_file() {
+        anyhow::bail!("Arquivo não encontrado: {}", zip_path.display());
+    }
+    let _ = app.emit(
+        "larp-update-progress",
+        UpdateProgressEvent {
+            stage: "extracting".into(),
+            percent: 50.0,
+            downloaded_bytes: 0,
+            total_bytes: 0,
+            message: format!("Extraindo {}...", zip_path.display()),
+        },
+    );
+    fs::create_dir_all(target)?;
+    extract_release_zip_safely(zip_path, target)?;
+    let build = read_build_info(target);
+    if !build.larp_exe_exists {
+        anyhow::bail!(
+            "O zip não tem um larp (bin\\larp.exe) dentro. Use o pacote FULL do port, não o código-fonte."
+        );
+    }
+    let _ = app.emit(
+        "larp-update-progress",
+        UpdateProgressEvent {
+            stage: "done".into(),
+            percent: 100.0,
+            downloaded_bytes: 0,
+            total_bytes: 0,
+            message: format!("Port instalado: {}", target.display()),
+        },
     );
     Ok(build)
 }

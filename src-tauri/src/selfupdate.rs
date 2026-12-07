@@ -33,6 +33,12 @@ struct ApiAsset {
 struct ApiRelease {
     tag_name: String,
     #[serde(default)]
+    name: String,
+    #[serde(default)]
+    published_at: String,
+    #[serde(default)]
+    body: Option<String>,
+    #[serde(default)]
     html_url: String,
     #[serde(default)]
     draft: bool,
@@ -76,6 +82,45 @@ pub fn cleanup_old() {
 }
 
 /// Newest stable release of this launcher, if it is newer than the running one.
+/// One launcher release, for the list in the Updater.
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct LauncherRelease {
+    pub version: String,
+    pub name: String,
+    pub published_at: String,
+    pub notes: String,
+    pub url: String,
+    pub current: bool,
+}
+
+/// The launcher's recent releases, newest first.
+pub async fn list() -> Result<Vec<LauncherRelease>> {
+    let client = reqwest::Client::builder()
+        .user_agent("LARP-Launcher-Plus")
+        .timeout(std::time::Duration::from_secs(15))
+        .build()?;
+    let url = LATEST_URL.replace("/latest", "?per_page=10");
+    let resp = client.get(url).send().await?;
+    if !resp.status().is_success() {
+        anyhow::bail!("GitHub respondeu {}", resp.status());
+    }
+    let raw: Vec<ApiRelease> = resp.json().await?;
+    let cur = parse_version(current_version());
+    Ok(raw
+        .into_iter()
+        .filter(|r| !r.draft)
+        .map(|r| LauncherRelease {
+            current: parse_version(&r.tag_name) == cur,
+            version: r.tag_name,
+            name: r.name,
+            published_at: r.published_at,
+            notes: r.body.unwrap_or_default(),
+            url: r.html_url,
+        })
+        .collect())
+}
+
 pub async fn check() -> Result<Option<LauncherUpdate>> {
     let client = reqwest::Client::builder()
         .user_agent("LARP-Launcher-Plus")
