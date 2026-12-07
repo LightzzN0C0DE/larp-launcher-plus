@@ -322,6 +322,7 @@ fn get_defender_command(state: State<'_, AppState>, add: bool) -> String {
 async fn prepare_log_report(
     state: State<'_, AppState>,
     note: Option<String>,
+    contact: Option<String>,
 ) -> Result<report::ReportPreview, String> {
     let cfg = state.config.lock().unwrap().clone();
     let (crash, exit_code) = {
@@ -329,7 +330,7 @@ async fn prepare_log_report(
         (rt.last_crash.clone(), rt.last_exit_code)
     };
     tokio::task::spawn_blocking(move || {
-        report::prepare_report(&cfg, crash.as_ref(), exit_code, note.as_deref().unwrap_or("")).map_err(err_str)
+        report::prepare_report(&cfg, crash.as_ref(), exit_code, note.as_deref().unwrap_or(""), contact.as_deref().unwrap_or("")).map_err(err_str)
     })
     .await
     .map_err(|e| e.to_string())?

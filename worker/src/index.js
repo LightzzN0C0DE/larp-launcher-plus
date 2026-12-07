@@ -126,6 +126,8 @@ function validate(b) {
     crash_log_excerpt: s(b.crash_log_excerpt, 20_000),
     // Links typed by the player are defanged so nobody clicks them by accident.
     note: defang(s(b.note, MAX_NOTE_CHARS)),
+    // Optional name the player typed so the report can be answered.
+    contact: defang(s(b.contact, 64).replace(/[\r\n`*_~|>]/g, "")),
     launcher_settings: s(b.launcher_settings, 8_000),
     log_excerpt: log,
   };
@@ -161,6 +163,7 @@ async function postToDiscord(webhook, r) {
   const gpu = r.gpus[0] ? `${r.gpus[0].name} (driver ${r.gpus[0].driver || "?"})` : "?";
   const content = [
     `**Log report \`${r.id}\`**`,
+    r.contact ? `From: ${r.contact}` : "From: (no contact given)",
     `larp ${r.larp_version || "?"} [${r.larp_channel || "?"}] - launcher ${r.launcher_version || "?"}`,
     `GPU: ${gpu} - OS: ${r.os || "?"}`,
     r.last_exit_code !== null ? `Exit code: ${r.last_exit_code}` : "",

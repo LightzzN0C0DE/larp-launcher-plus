@@ -30,6 +30,8 @@ const MAX_LOG_LINES: usize = 1500;
 const MAX_LOG_CHARS: usize = 190_000;
 const MAX_CRASH_CHARS: usize = 18_000;
 const MAX_NOTE_CHARS: usize = 1_000;
+/// Optional contact the player types (e.g. a Discord name) so a report can be answered.
+const MAX_CONTACT_CHARS: usize = 64;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ReportGpu {
@@ -53,6 +55,10 @@ pub struct ReportPayload {
     pub crash_summary: String,
     pub crash_log_excerpt: String,
     pub note: String,
+    /// Typed by the player, shown in the preview; kept as typed (not scrubbed),
+    /// since a Discord name may equal the Windows user name on purpose.
+    #[serde(default)]
+    pub contact: String,
     /// Launcher options in effect (profile, env/bisect/AMD toggles). No paths survive the scrub.
     #[serde(default)]
     pub launcher_settings: String,
@@ -80,6 +86,7 @@ pub fn prepare_report(
     last_crash: Option<&CrashDiagnosis>,
     last_exit_code: Option<i32>,
     note: &str,
+    contact: &str,
 ) -> Result<ReportPreview> {
     let scrubber = Scrubber::from_environment(cfg);
     let larp_dir = Path::new(cfg.larp_dir.trim());
@@ -125,6 +132,7 @@ pub fn prepare_report(
         crash_summary: scrubber.scrub(&crash_summary),
         crash_log_excerpt: scrubber.scrub(&crash_log_excerpt),
         note: scrubber.scrub(&note),
+        contact: contact.trim().chars().filter(|c| !c.is_control()).take(MAX_CONTACT_CHARS).collect(),
         launcher_settings: launcher_settings_json(cfg, &scrubber),
         log_excerpt: scrubber.scrub(&log_excerpt),
     };

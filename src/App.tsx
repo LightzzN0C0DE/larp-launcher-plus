@@ -445,7 +445,16 @@ Pré-compilar agora? O larp compila os pipelines e fecha sozinho; ` +
     api.checkReleases().then(setReleases).catch(() => {
       /* offline: the Updates tab still lets the player retry */
     });
-    // Launcher self-update: verified exe from this launcher's own releases.
+    checkLauncherRef.current();
+  }, [config]);
+
+  // Launcher self-update: verified exe from this launcher's own releases.
+  // Checked at start and every 30 min while open (one GitHub call each), so a
+  // launcher left open still sees a release published after it started.
+  const launcherAnnouncedRef = useRef<string | null>(null);
+  const checkLauncherRef = useRef<() => void>(() => {});
+  checkLauncherRef.current = () => {
+    if (!config) return;
     api
       .checkLauncherUpdate()
       .then((u) => {
@@ -454,12 +463,19 @@ Pré-compilar agora? O larp compila os pipelines e fecha sozinho; ` +
         if (config.launcherAutoUpdate && !processStatus.running) {
           notify("info", `Atualizando o launcher para ${u.version}…`);
           api.applyLauncherUpdate().catch((e) => notify("error", String(e)));
+        } else if (launcherAnnouncedRef.current !== u.version) {
+          launcherAnnouncedRef.current = u.version;
+          notify("info", `Launcher ${u.version} disponível: Atualizador → Launcher.`);
         }
       })
       .catch(() => {
         /* offline */
       });
-  }, [config]);
+  };
+  useEffect(() => {
+    const id = window.setInterval(() => checkLauncherRef.current(), 30 * 60 * 1000);
+    return () => window.clearInterval(id);
+  }, []);
 
   const handleReloadDiskLog = async () => {
     const lines = await api.readDiskPlayLog(500);

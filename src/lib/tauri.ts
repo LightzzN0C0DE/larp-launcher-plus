@@ -68,7 +68,8 @@ export const api = {
   setDefenderExclusion: (add: boolean) => invoke<void>("set_defender_exclusion", { add }),
   getDefenderCommand: (add: boolean) => invoke<string>("get_defender_command", { add }),
 
-  prepareLogReport: (note: string) => invoke<ReportPreview>("prepare_log_report", { note }),
+  prepareLogReport: (note: string, contact: string) =>
+    invoke<ReportPreview>("prepare_log_report", { note, contact }),
   /** Native yes/no dialog. */
   askYesNo: (message: string, title: string) =>
     ask(message, { title, kind: "warning", okLabel: "Sim", cancelLabel: "Não" }),

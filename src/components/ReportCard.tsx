@@ -15,6 +15,8 @@ import { SectionCard } from "./Field";
 export function ReportCard({ crashed = false }: { crashed?: boolean }) {
   const { t } = useI18n();
   const [note, setNote] = useState("");
+  // Remembered on this PC only, so the player types it once.
+  const [contact, setContact] = useState(() => localStorage.getItem("reportContact") ?? "");
   const [preview, setPreview] = useState<ReportPreview | null>(null);
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -28,7 +30,8 @@ export function ReportCard({ crashed = false }: { crashed?: boolean }) {
     setSentId(null);
     setConsent(false);
     try {
-      setPreview(await api.prepareLogReport(note));
+      localStorage.setItem("reportContact", contact.trim());
+      setPreview(await api.prepareLogReport(note, contact));
     } catch (e) {
       setError(String(e));
     } finally {
@@ -96,6 +99,20 @@ export function ReportCard({ crashed = false }: { crashed?: boolean }) {
             <li>{t("report.privacy4")}</li>
           </ul>
         </div>
+
+        <label className="block">
+          <span className="mb-1 block text-[#9A9AA4]">{t("report.contactLabel")}</span>
+          <input
+            value={contact}
+            maxLength={64}
+            onChange={(e) => setContact(e.target.value)}
+            placeholder={t("report.contactPlaceholder")}
+            className="w-full rounded-lg border border-white/[0.1] bg-[#161618] p-2 text-xs text-[#EDEDEF] outline-none focus:border-[#46C28E]/60"
+          />
+          {!contact.trim() && (
+            <span className="mt-1 block text-[11px] text-[#E0A44A]">{t("report.contactHint")}</span>
+          )}
+        </label>
 
         <label className="block">
           <span className="mb-1 block text-[#9A9AA4]">{t("report.noteLabel")}</span>

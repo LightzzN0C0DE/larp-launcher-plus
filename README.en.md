@@ -71,7 +71,7 @@ The **Diagnostics & Logs** tab has a **Send a log report** card. Nothing is sent
 
 You then get a short ID, such as `LR-7K3Q9XPA`, to paste on Discord.
 
-**What is sent:** the end of larp's `play.log` and `crashes.log`, the larp and launcher versions, GPU, VRAM, driver, RAM, Windows version, the launcher options that were on (profile, diagnostic flags; no paths and no custom variable values), and any note you write.
+**What is sent:** the end of larp's `play.log` and `crashes.log`, the larp and launcher versions, GPU, VRAM, driver, RAM, Windows version, the launcher options that were on (profile, diagnostic flags; no paths and no custom variable values), any note you write and, if you fill it in, your Discord name (so we know whose log it is and can reply).
 
 **What is never sent:** game files, dumps, minidumps, saves, screenshots, your user name, PC name or IP, and environment variable values. For example, a path like `C:\Users\Name\...` becomes `C:\Users\<user>\...`, and the game and larp folders become `<game-dir>` and `<larp-dir>`. The game has its own minidump upload to a third-party service. This launcher does not touch it.
 
