@@ -397,10 +397,39 @@ export function App() {
 
   const handleInstallAsset = async (asset: ReleaseAssetInfo) => {
     try {
+      // A self-built larp (no BUILD.txt) would be overwritten: ask first.
+      if (build.larpExeExists && build.version === "local") {
+        const ok = await api.askYesNo(
+          `Você está usando uma build local do larp (sem BUILD.txt) em:
+${config?.larpDir}
+
+` +
+            `Instalar ${asset.name} vai SUBSTITUIR o seu larp.exe. Cache, saves e configurações são mantidos.
+
+Continuar?`,
+          "Substituir a build local?"
+        );
+        if (!ok) return;
+      }
       const nextBuild = await api.installRelease(asset);
       setBuild(nextBuild);
       await refreshHealthAndBuild();
       notify("ok", `Atualização aplicada com sucesso: ${nextBuild.version}`);
+      // Shader translator changed: offer to compile now, with the game closed,
+      // instead of stutter during the first session.
+      const rel = releases.find((r) => r.assets.some((a) => a.downloadUrl === asset.downloadUrl));
+      const impact = rel?.shaderCacheImpact ?? "UNKNOWN";
+      if (impact !== "NONE") {
+        const pre = await api.askYesNo(
+          `Esta versão ${impact === "UNKNOWN" ? "pode recompilar" : "recompila"} os shaders ` +
+            `(impacto no cache: ${impact}).
+
+Pré-compilar agora? O larp compila os pipelines e fecha sozinho; ` +
+            `depois o jogo abre sem travadas de compilação.`,
+          "Pré-compilar shaders?"
+        );
+        if (pre) await handleLaunch(true);
+      }
     } catch (e) {
       setUpdateProgress(null);
       notify("error", String(e));
@@ -448,9 +477,11 @@ export function App() {
   const latestForMe = releases.find(
     (r) => (r.source === "plus") === wantPlus && r.assets.some((a) => a.channel === myChannel)
   );
+  // A self-built larp is the player's choice: no "update available" nagging.
   const hasUpdate =
     Boolean(latestForMe) &&
     Boolean(build.version) &&
+    build.version !== "local" &&
     !latestForMe!.tagName.toLowerCase().includes(build.version.toLowerCase());
   const announcedRef = useRef("");
   useEffect(() => {

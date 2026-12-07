@@ -48,7 +48,12 @@ export function CachePage({
 
   useEffect(() => {
     load();
-  }, [config.larpDir, config.pipelineCacheDir]);
+  }, [config.larpDir, config.pipelineCacheDir, config.customCacheDir, config.customDataDir]);
+
+  const pickDir = async (key: "customCacheDir" | "customDataDir") => {
+    const dir = await api.pickFolder(t(key === "customCacheDir" ? "cache.otherCache" : "cache.otherData"));
+    if (dir) await onUpdateConfig({ ...config, [key]: dir });
+  };
 
   const handleDeleteBlob = async (folderName: string) => {
     try {
@@ -151,6 +156,37 @@ export function CachePage({
           </div>
         ))}
       </div>
+
+      {/* Reuse cache/data from another folder (e.g. a self-built larp next to an
+          older install that already compiled everything). */}
+      <SectionCard title={t("cache.reuseTitle")} subtitle={t("cache.reuseHint")}>
+        <div className="space-y-3">
+          {(["customCacheDir", "customDataDir"] as const).map((key) => (
+            <div key={key} className="flex items-end gap-2">
+              <div className="flex-1">
+                <PathField
+                  label={t(key === "customCacheDir" ? "cache.otherCache" : "cache.otherData")}
+                  value={config[key]}
+                  placeholder={t("cache.defaultInLarp")}
+                  browseLabel={t("common.browse")}
+                  onChange={(val) => onUpdateConfig({ ...config, [key]: val })}
+                  onPick={() => pickDir(key)}
+                  onOpen={() => api.openPath(config[key], false)}
+                />
+              </div>
+              {config[key].trim() && (
+                <button
+                  type="button"
+                  onClick={() => onUpdateConfig({ ...config, [key]: "" })}
+                  className="h-9 rounded-lg bg-white/[0.06] px-3 text-[12.5px] font-medium text-[#C4C4CC] hover:bg-white/[0.1]"
+                >
+                  {t("cache.useDefault")}
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      </SectionCard>
 
       {/* Custom pipeline cache dir + Defender exclusion */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">

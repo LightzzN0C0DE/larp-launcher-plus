@@ -106,6 +106,9 @@ export function UpdaterPage({
               <StatusPill tone="neutral">branch: {build.branch || build.channel || "—"}</StatusPill>
               {build.builtUtc && <StatusPill tone="neutral">{build.builtUtc}</StatusPill>}
             </div>
+            {build.larpExeExists && build.version === "local" && (
+              <p className="font-sans text-[12.5px] leading-snug text-[#E5A93D]">{t("updater.localBuild")}</p>
+            )}
             {build.commit && (
               <div className="text-[11px] text-[#9A9AA4]">
                 Commit: <span className="text-[#C4C4CC]">{build.commit.slice(0, 12)}</span>

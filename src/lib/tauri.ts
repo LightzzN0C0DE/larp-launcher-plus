@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { open, save } from "@tauri-apps/plugin-dialog";
+import { ask, open, save } from "@tauri-apps/plugin-dialog";
 import type {
   BuildInfo,
   CacheOverview,
@@ -69,6 +69,9 @@ export const api = {
   getDefenderCommand: (add: boolean) => invoke<string>("get_defender_command", { add }),
 
   prepareLogReport: (note: string) => invoke<ReportPreview>("prepare_log_report", { note }),
+  /** Native yes/no dialog. */
+  askYesNo: (message: string, title: string) =>
+    ask(message, { title, kind: "warning", okLabel: "Sim", cancelLabel: "Não" }),
   checkLauncherUpdate: () => invoke<LauncherUpdate | null>("check_launcher_update"),
   applyLauncherUpdate: () => invoke<void>("apply_launcher_update"),
   sendLogReport: (reviewedJson: string, consent: boolean) =>
