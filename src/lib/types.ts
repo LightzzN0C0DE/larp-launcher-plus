@@ -98,6 +98,7 @@ export interface LauncherConfig {
   ports: string[];
   launcherAutoUpdate: boolean;
   autoGpuDiag: boolean;
+  presetsV2?: boolean;
   consoleProfile: "series-x" | "series-s";
   inputPreset: "auto" | "kbm" | "xbox" | "playstation";
   skipIntroArg: boolean;

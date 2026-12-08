@@ -55,12 +55,33 @@ pub fn detect_larp_dir() -> Option<PathBuf> {
         .find(|p| p.join("bin").join("larp.exe").is_file())
 }
 
+/// Up to v1.4.9 the VRAM presets wrote a fixed stream budget (1500/2500/3000
+/// MB) and kept-mips cap (256/512 MB). Larp sizes both itself; the fixed
+/// budget filled up and textures stopped streaming (blurry/broken
+/// characters). Clears exactly those values once, so the player's own
+/// other choices stay.
+pub fn undo_old_presets(cfg: &mut LauncherConfig) {
+    if cfg.presets_v2 {
+        return;
+    }
+    let env = &mut cfg.env_options;
+    if matches!(env.stream_budget_mb, Some(1500 | 2500 | 3000)) {
+        env.stream_budget_mb = None;
+    }
+    if matches!(env.kept_mips_mb, Some(256 | 512)) {
+        env.kept_mips_mb = None;
+    }
+    cfg.presets_v2 = true;
+}
+
 pub fn load_config() -> LauncherConfig {
     let path = config_file_path();
     let mut cfg: LauncherConfig = fs::read_to_string(&path)
         .ok()
         .and_then(|s| serde_json::from_str(&s).ok())
         .unwrap_or_default();
+
+    undo_old_presets(&mut cfg);
 
     // Auto-fill Larp dir if empty or missing
     if cfg.larp_dir.trim().is_empty()
@@ -221,4 +242,29 @@ pub fn read_build_info(larp_dir: &Path) -> BuildInfo {
     }
 
     info
+}
+
+#[cfg(test)]
+mod old_preset_tests {
+    use super::*;
+
+    #[test]
+    fn clears_the_old_preset_budget_once() {
+        let mut cfg = LauncherConfig::default();
+        cfg.env_options.stream_budget_mb = Some(2500);
+        cfg.env_options.kept_mips_mb = Some(512);
+        undo_old_presets(&mut cfg);
+        assert_eq!(cfg.env_options.stream_budget_mb, None);
+        assert_eq!(cfg.env_options.kept_mips_mb, None);
+        assert!(cfg.presets_v2);
+        // After that, a value the player picks stays.
+        cfg.env_options.stream_budget_mb = Some(2500);
+        undo_old_presets(&mut cfg);
+        assert_eq!(cfg.env_options.stream_budget_mb, Some(2500));
+        // A value no preset wrote is never touched.
+        let mut other = LauncherConfig::default();
+        other.env_options.stream_budget_mb = Some(4000);
+        undo_old_presets(&mut other);
+        assert_eq!(other.env_options.stream_budget_mb, Some(4000));
+    }
 }

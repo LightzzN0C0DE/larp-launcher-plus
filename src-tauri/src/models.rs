@@ -42,6 +42,9 @@ pub struct LauncherConfig {
     /// device-removed data (LARP_D3D12_DRED) until a session ends cleanly,
     /// so the next report names the faulting command. Off in normal play.
     pub auto_gpu_diag: bool,
+    /// The old VRAM presets' fixed stream budget / kept mips were cleared
+    /// once (they starved texture streaming); see config::undo_old_presets.
+    pub presets_v2: bool,
     pub console_profile: String, // "series-x" | "series-s"
     pub input_preset: String,    // "auto" | "kbm" | "xbox" | "playstation"
     pub skip_intro_arg: bool,    // passes `-- -skipToIIS`
@@ -71,6 +74,7 @@ impl Default for LauncherConfig {
             ports: Vec::new(),
             launcher_auto_update: true,
             auto_gpu_diag: true,
+            presets_v2: false,
             console_profile: "series-x".to_owned(),
             input_preset: "auto".to_owned(),
             skip_intro_arg: true,

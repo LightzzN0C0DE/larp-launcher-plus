@@ -75,18 +75,18 @@ export function SettingsPage({
       setDraftCfg((p) => ({
         ...p,
         consoleProfile: "series-s",
-        envOptions: { ...p.envOptions, streamBudgetMb: 1500, keptMipsMb: 256 },
+        envOptions: { ...p.envOptions, streamBudgetMb: null, keptMipsMb: null },
       }));
       setDraftNative((p) => ({
         ...p,
         upscalerMode: "performance",
-        textureDetail: "2 levels down",
+        textureDetail: "1 level down",
       }));
     } else if (tier === "8gb") {
       setDraftCfg((p) => ({
         ...p,
         consoleProfile: "series-s",
-        envOptions: { ...p.envOptions, streamBudgetMb: 2500, keptMipsMb: 512 },
+        envOptions: { ...p.envOptions, streamBudgetMb: null, keptMipsMb: null },
       }));
       setDraftNative((p) => ({
         ...p,
@@ -97,7 +97,7 @@ export function SettingsPage({
       setDraftCfg((p) => ({
         ...p,
         consoleProfile: "series-s",
-        envOptions: { ...p.envOptions, streamBudgetMb: 3000, keptMipsMb: 512 },
+        envOptions: { ...p.envOptions, streamBudgetMb: null, keptMipsMb: null },
       }));
       setDraftNative((p) => ({
         ...p,

@@ -164,16 +164,17 @@ pub fn evaluate_health(cfg: &LauncherConfig, hw: &HardwareInfo) -> HealthReport 
         .is_some_and(|g| g.vendor == "nvidia");
     let is_amd = hw.primary_gpu.as_ref().is_some_and(|g| g.vendor == "amd");
 
-    let (recommended_console, recommended_stream_budget, recommended_nv_heap) = if vram_mb >= 14000 {
-        ("series-x".to_owned(), None, 2048u32)
+    // No fixed stream budget: larp sizes it itself on cards under 10 GiB (a
+    // third of the card, pager.rs auto_stream_budget) and leaves the title's
+    // on larger ones. The old fixed 1500/2500/3000 MB starved texture
+    // streaming (budget full, refusals) and left characters blurry/broken.
+    let recommended_stream_budget: Option<u64> = None;
+    let (recommended_console, recommended_nv_heap) = if vram_mb >= 14000 {
+        ("series-x".to_owned(), 2048u32)
     } else if vram_mb >= 11000 {
-        ("series-s".to_owned(), Some(3000u64), 2048u32)
-    } else if vram_mb >= 7500 {
-        ("series-s".to_owned(), Some(2500u64), 1024u32)
-    } else if vram_mb > 0 {
-        ("series-s".to_owned(), Some(1500u64), 1024u32)
+        ("series-s".to_owned(), 2048u32)
     } else {
-        ("series-s".to_owned(), Some(2500u64), 1024u32)
+        ("series-s".to_owned(), 1024u32)
     };
 
     if is_nvidia {
@@ -226,15 +227,14 @@ pub fn evaluate_health(cfg: &LauncherConfig, hw: &HardwareInfo) -> HealthReport 
     }
 
     // 4. VRAM vs current profile mismatch hint
-    if vram_mb > 0 && vram_mb < 11000 && cfg.console_profile == "series-x" && cfg.env_options.stream_budget_mb.is_none() {
+    if vram_mb > 0 && vram_mb < 11000 && cfg.console_profile == "series-x" {
         items.push(HealthCheckItem {
             id: "vram_preset".into(),
             status: "warn".into(),
             title_key: "health.vram_preset".into(),
             detail: format!(
-                "GPU com ~{} GB VRAM usando Series X sem limite de stream_budget. Recomendado: Series S + {} MB.",
-                (vram_mb as f64 / 1024.0).round() as u64,
-                recommended_stream_budget.unwrap_or(2500)
+                "GPU com ~{} GB VRAM usando Series X. Recomendado: Series S (o larp ajusta o stream budget sozinho).",
+                (vram_mb as f64 / 1024.0).round() as u64
             ),
             action: Some("apply_vram_preset".into()),
         });
