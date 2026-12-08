@@ -83,26 +83,26 @@ export function DashboardPage({
     <div className="space-y-5">
       {/* Hero banner with the primary action dock (Battle.net-style layout). */}
       <div className="hero">
-        <div className="flex min-h-[300px] flex-col justify-between p-8">
+        <div className="flex min-h-[320px] flex-col justify-between p-9">
           <div className="flex flex-wrap items-center gap-2 text-[12px]">
-            <span className="font-semibold tracking-[0.02em] text-[#EDEDEF]">LARP</span>
-            <span className="text-[#62626C]">/</span>
-            <span className={build.larpExeExists ? "text-[#C4C4CC]" : "text-[#F07A7D]"}>
+            <span className="rounded-full bg-white/[0.08] px-2.5 py-0.5 font-semibold tracking-[0.08em] text-ink ring-1 ring-white/10 backdrop-blur-sm">LARP</span>
+            <span className="text-dim">/</span>
+            <span className={build.larpExeExists ? "text-ink-2" : "text-danger-ink"}>
               {build.version || t("dash.noBuild")}
               {build.branch || build.channel ? ` · ${build.branch || build.channel}` : ""}
             </span>
             {build.shaderReplaceCount > 0 && (
-              <span className="tabular text-[#84848E]">· {build.shaderReplaceCount} shaders</span>
+              <span className="tabular text-muted-2">· {build.shaderReplaceCount} shaders</span>
             )}
             {hardware?.nvShaderHeapMb != null && primaryGpu?.vendor === "nvidia" && (
-              <span className={`tabular ${hardware.nvShaderHeapMb >= 1024 ? "text-[#84848E]" : "text-[#E5A93D]"}`}>
+              <span className={`tabular ${hardware.nvShaderHeapMb >= 1024 ? "text-muted-2" : "text-warn"}`}>
                 · heap {hardware.nvShaderHeapMb} MiB
               </span>
             )}
           </div>
 
           <div className="max-w-xl">
-            <h1 className="text-[34px] font-semibold leading-[1.1] tracking-[-0.03em] text-[#EDEDEF]">
+            <h1 key={`${processStatus.running}-${processStatus.shaderDone}-${health?.readyToLaunch}`} className="anim-fade text-[40px] font-medium leading-[1.05] tracking-[-0.04em] text-ink">
               {processStatus.running
                 ? processStatus.shaderDone
                   ? t("dash.shadersReady")
@@ -111,7 +111,7 @@ export function DashboardPage({
                 ? t("dash.idleReady")
                 : t("dash.idleBlocked")}
             </h1>
-            <p className="tabular mt-2 text-[13px] text-[#9A9AA4]">
+            <p className="tabular mt-3 text-[13px] text-muted">
               {processStatus.running
                 ? processStatus.statusLine
                 : `${t("dash.totalLaunches")}: ${config.totalLaunches}${
@@ -127,7 +127,7 @@ export function DashboardPage({
                   type="button"
                   disabled={!health?.readyToLaunch}
                   onClick={() => onLaunch(false)}
-                  className="btn-play flex h-12 min-w-[176px] items-center justify-center gap-2.5 rounded-lg px-8 text-[15px]"
+                  className="btn-play is-ready flex h-13 min-w-[190px] items-center justify-center gap-2.5 rounded-xl px-9 text-[16px]"
                 >
                   <Play className="h-4 w-4 fill-current" />
                   {t("dash.launch")}
@@ -137,15 +137,15 @@ export function DashboardPage({
                   disabled={!health?.readyToLaunch}
                   onClick={() => onLaunch(true)}
                   title={t("dash.preloadHint")}
-                  className="flex h-12 items-center gap-2 rounded-lg bg-white/[0.07] px-4 text-[13px] font-medium text-[#EDEDEF] transition-colors hover:bg-white/[0.11] disabled:opacity-40"
+                  className="flex h-13 items-center gap-2 rounded-xl bg-white/[0.07] px-5 text-[13px] font-medium text-ink ring-1 ring-white/10 backdrop-blur-sm hover:bg-white/[0.12] disabled:opacity-40"
                 >
-                  <Flame className="h-4 w-4 text-[#9A9AA4]" />
+                  <Flame className="h-4 w-4 text-muted" />
                   {t("dash.preload")}
                 </button>
               </div>
             ) : (
               <div className="w-full max-w-md">
-                <div className="tabular mb-1.5 flex items-center justify-between text-[12px] text-[#C4C4CC]">
+                <div className="tabular mb-1.5 flex items-center justify-between text-[12px] text-ink-2">
                   <span>{processStatus.mode === "preloading" ? "Preload" : `PID ${processStatus.pid}`}</span>
                   <span>
                     {processStatus.shaderDone
@@ -157,8 +157,8 @@ export function DashboardPage({
                 </div>
                 <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
                   <div
-                    className={`h-full rounded-full transition-[width] duration-300 ${
-                      processStatus.shaderDone ? "bg-[#46C28E]" : "bg-[#FF6436]"
+                    className={`h-full rounded-full transition-[width] duration-500 ease-out ${
+                      processStatus.shaderDone ? "bg-ok" : "bar-live bg-accent shadow-[0_0_12px_rgba(255,100,54,0.6)]"
                     }`}
                     style={{ width: `${Math.max(4, Math.min(100, processStatus.shaderPercent ?? 8))}%` }}
                   />
@@ -167,14 +167,14 @@ export function DashboardPage({
                   <button
                     type="button"
                     onClick={() => onNavigate("diagnostics")}
-                    className="h-9 rounded-lg bg-white/[0.07] px-3.5 text-[13px] font-medium text-[#EDEDEF] transition-colors hover:bg-white/[0.11]"
+                    className="h-9 rounded-lg bg-white/[0.07] px-3.5 text-[13px] font-medium text-ink transition-colors hover:bg-white/[0.11]"
                   >
                     {t("dash.liveLog")}
                   </button>
                   <button
                     type="button"
                     onClick={onStop}
-                    className="flex h-9 items-center gap-2 rounded-lg bg-[#E5484D]/15 px-3.5 text-[13px] font-medium text-[#F07A7D] transition-colors hover:bg-[#E5484D]/25"
+                    className="flex h-9 items-center gap-2 rounded-lg bg-danger/15 px-3.5 text-[13px] font-medium text-danger-ink transition-colors hover:bg-danger/25"
                   >
                     <Square className="h-3 w-3 fill-current" />
                     {t("dash.stop")}
@@ -189,8 +189,8 @@ export function DashboardPage({
       {/* Quick settings */}
       <section className="panel-card grid grid-cols-1 gap-5 p-5 md:grid-cols-2 xl:grid-cols-[1fr_1.2fr_1.4fr]">
         <div className="space-y-2">
-          <span className="text-[12px] font-medium text-[#9A9AA4]">{t("dash.consoleProfile")}</span>
-          <div className="grid grid-cols-2 gap-1 rounded-lg bg-[#0E0E10] p-1 ring-1 ring-white/[0.05]">
+          <span className="text-[12px] font-medium text-muted">{t("dash.consoleProfile")}</span>
+          <div className="grid grid-cols-2 gap-1 rounded-lg bg-bg p-1 ring-1 ring-white/[0.05]">
             {(["series-x", "series-s"] as const).map((mode) => (
               <button
                 key={mode}
@@ -198,8 +198,8 @@ export function DashboardPage({
                 onClick={() => onUpdateConfig({ ...config, consoleProfile: mode })}
                 className={`h-8 rounded-md text-[12.5px] font-medium transition-colors ${
                   config.consoleProfile === mode
-                    ? "bg-[#26262A] text-[#EDEDEF] shadow-sm"
-                    : "text-[#84848E] hover:text-[#EDEDEF]"
+                    ? "bg-raised-2 text-ink shadow-sm"
+                    : "text-muted-2 hover:text-ink"
                 }`}
               >
                 {mode === "series-x" ? "Series X · 4K" : "Series S · 1080p"}
@@ -209,8 +209,8 @@ export function DashboardPage({
         </div>
 
         <div className="space-y-2">
-          <span className="text-[12px] font-medium text-[#9A9AA4]">{t("dash.inputPreset")}</span>
-          <div className="grid grid-cols-4 gap-1 rounded-lg bg-[#0E0E10] p-1 ring-1 ring-white/[0.05]">
+          <span className="text-[12px] font-medium text-muted">{t("dash.inputPreset")}</span>
+          <div className="grid grid-cols-4 gap-1 rounded-lg bg-bg p-1 ring-1 ring-white/[0.05]">
             {(
               [
                 ["auto", "Auto"],
@@ -225,8 +225,8 @@ export function DashboardPage({
                 onClick={() => onUpdateConfig({ ...config, inputPreset: id })}
                 className={`h-8 rounded-md text-[12.5px] font-medium transition-colors ${
                   config.inputPreset === id
-                    ? "bg-[#26262A] text-[#EDEDEF] shadow-sm"
-                    : "text-[#84848E] hover:text-[#EDEDEF]"
+                    ? "bg-raised-2 text-ink shadow-sm"
+                    : "text-muted-2 hover:text-ink"
                 }`}
               >
                 {id === "kbm" ? t("dash.kbm") : label}
@@ -297,7 +297,7 @@ export function DashboardPage({
                 type="button"
                 onClick={onRefreshHealth}
                 disabled={loadingHealth}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.09] bg-[#1C1C1F] px-2.5 py-1.5 text-xs font-medium text-[#C4C4CC] transition hover:bg-[#26262A]"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.09] bg-raised px-2.5 py-1.5 text-xs font-medium text-ink-2 transition hover:bg-raised-2"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${loadingHealth ? "animate-spin" : ""}`} />
                 {t("common.refresh")}
@@ -306,7 +306,7 @@ export function DashboardPage({
           >
             <div className="space-y-2">
               {!health ? (
-                <div className="py-4 text-center text-xs text-[#84848E]">{t("common.loading")}</div>
+                <div className="py-4 text-center text-xs text-muted-2">{t("common.loading")}</div>
               ) : (
                 health.items.map((item) => {
                   const Icon =
@@ -319,24 +319,24 @@ export function DashboardPage({
                       : Info;
                   const iconColor =
                     item.status === "ok"
-                      ? "text-[#46C28E]"
+                      ? "text-ok"
                       : item.status === "error"
-                      ? "text-[#E5484D]"
+                      ? "text-danger"
                       : item.status === "warn"
-                      ? "text-[#E5A93D]"
+                      ? "text-warn"
                       : "text-slate-400";
                   return (
                     <div
                       key={item.id}
-                      className="flex items-start justify-between gap-3 rounded-lg border border-white/[0.05] bg-[#161618]/80 px-3.5 py-2.5"
+                      className="flex items-start justify-between gap-3 rounded-lg border border-white/[0.05] bg-surface/80 px-3.5 py-2.5"
                     >
                       <div className="flex items-start gap-2.5 min-w-0">
                         <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${iconColor}`} />
                         <div className="min-w-0">
-                          <div className="text-xs font-semibold text-[#EDEDEF]">
+                          <div className="text-xs font-semibold text-ink">
                             {t(item.titleKey)}
                           </div>
-                          <div className="mt-0.5 break-words text-[11.5px] text-[#9A9AA4]">
+                          <div className="mt-0.5 break-words text-[11.5px] text-muted">
                             {item.detail}
                           </div>
                         </div>
@@ -345,7 +345,7 @@ export function DashboardPage({
                         <button
                           type="button"
                           onClick={() => onHealthAction(item.action!)}
-                          className="shrink-0 rounded-md border border-white/[0.12] bg-[#1C1C1F] px-2.5 py-1 text-[11px] font-semibold text-[#EDEDEF] transition hover:border-[#FF6436]/50 hover:bg-[#26262A]"
+                          className="shrink-0 rounded-md border border-white/[0.12] bg-raised px-2.5 py-1 text-[11px] font-semibold text-ink transition hover:border-accent/50 hover:bg-raised-2"
                         >
                           {t("common.apply")}
                         </button>
@@ -367,7 +367,7 @@ export function DashboardPage({
                 <button
                   type="button"
                   onClick={onApplyRecommended}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#46C28E]/35 bg-[#46C28E]/10 px-2.5 py-1.5 text-[11px] font-semibold text-[#46C28E] transition hover:bg-[#46C28E]/20"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-ok/35 bg-ok/10 px-2.5 py-1.5 text-[11px] font-semibold text-ok transition hover:bg-ok/20"
                 >
                   <Sparkles className="h-3.5 w-3.5" />
                   {t("dash.applyRecommended")}
@@ -376,15 +376,15 @@ export function DashboardPage({
             }
           >
             <div className="space-y-2.5">
-              <div className="flex items-center gap-3 rounded-lg border border-white/[0.05] bg-[#161618]/80 p-3">
-                <Monitor className="h-4 w-4 shrink-0 text-[#FF6436]" />
+              <div className="flex items-center gap-3 rounded-lg border border-white/[0.05] bg-surface/80 p-3">
+                <Monitor className="h-4 w-4 shrink-0 text-accent" />
                 <div className="min-w-0 flex-1">
-                  <div className="text-[11px] text-[#84848E]">GPU Principal</div>
-                  <div className="truncate font-mono text-xs font-semibold text-[#EDEDEF]">
+                  <div className="text-[11px] text-muted-2">GPU Principal</div>
+                  <div className="truncate font-mono text-xs font-semibold text-ink">
                     {primaryGpu ? primaryGpu.name : "Detectando..."}
                   </div>
                   {primaryGpu && (
-                    <div className="mt-0.5 font-mono text-[11px] text-[#9A9AA4]">
+                    <div className="mt-0.5 font-mono text-[11px] text-muted">
                       {vramGb} GB VRAM · Driver {primaryGpu.driverVersion || "—"}
                     </div>
                   )}
@@ -392,27 +392,27 @@ export function DashboardPage({
               </div>
 
               <div className="grid grid-cols-2 gap-2.5">
-                <div className="flex items-center gap-2.5 rounded-lg border border-white/[0.05] bg-[#161618]/80 p-3">
-                  <Cpu className="h-4 w-4 shrink-0 text-[#46C28E]" />
+                <div className="flex items-center gap-2.5 rounded-lg border border-white/[0.05] bg-surface/80 p-3">
+                  <Cpu className="h-4 w-4 shrink-0 text-ok" />
                   <div className="min-w-0">
-                    <div className="text-[11px] text-[#84848E]">CPU</div>
-                    <div className="truncate font-mono text-xs font-semibold text-[#EDEDEF]">
+                    <div className="text-[11px] text-muted-2">CPU</div>
+                    <div className="truncate font-mono text-xs font-semibold text-ink">
                       {hardware ? `${hardware.logicalCores} threads` : "—"}
                     </div>
-                    <div className="truncate text-[10.5px] text-[#84848E]">
+                    <div className="truncate text-[10.5px] text-muted-2">
                       {hardware?.cpuName ?? ""}
                     </div>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2.5 rounded-lg border border-white/[0.05] bg-[#161618]/80 p-3">
-                  <MemoryStick className="h-4 w-4 shrink-0 text-[#E5A93D]" />
+                <div className="flex items-center gap-2.5 rounded-lg border border-white/[0.05] bg-surface/80 p-3">
+                  <MemoryStick className="h-4 w-4 shrink-0 text-warn" />
                   <div className="min-w-0">
-                    <div className="text-[11px] text-[#84848E]">RAM / Pagefile</div>
-                    <div className="font-mono text-xs font-semibold text-[#EDEDEF]">
+                    <div className="text-[11px] text-muted-2">RAM / Pagefile</div>
+                    <div className="font-mono text-xs font-semibold text-ink">
                       {ramGb} GB RAM
                     </div>
-                    <div className="font-mono text-[10.5px] text-[#84848E]">
+                    <div className="font-mono text-[10.5px] text-muted-2">
                       Swap: {hardware ? `${(hardware.pagefileTotalMb / 1024).toFixed(0)} GB` : "—"}
                     </div>
                   </div>
@@ -420,16 +420,16 @@ export function DashboardPage({
               </div>
 
               {health && (
-                <div className="rounded-lg border border-white/[0.06] bg-[#161618] px-3 py-2 font-mono text-[11px] text-[#9A9AA4]">
+                <div className="rounded-lg border border-white/[0.06] bg-surface px-3 py-2 font-mono text-[11px] text-muted">
                   Recomendação detectada:{" "}
-                  <span className="text-[#EDEDEF]">{health.recommendedConsole}</span>
+                  <span className="text-ink">{health.recommendedConsole}</span>
                   {" · "}stream_budget:{" "}
-                  <span className="text-[#46C28E]">
+                  <span className="text-ok">
                     {health.recommendedStreamBudget ? `${health.recommendedStreamBudget} MB` : "default"}
                   </span>
                   {primaryGpu?.vendor === "nvidia" && (
                     <>
-                      {" · "}heap: <span className="text-[#E5A93D]">{health.recommendedNvHeap} MiB</span>
+                      {" · "}heap: <span className="text-warn">{health.recommendedNvHeap} MiB</span>
                     </>
                   )}
                 </div>
@@ -449,10 +449,10 @@ export function DashboardPage({
               ].map(([key, desc]) => (
                 <div
                   key={key}
-                  className="flex flex-col gap-0.5 rounded-lg border border-white/[0.05] bg-[#161618]/80 px-3 py-2"
+                  className="flex flex-col gap-0.5 rounded-lg border border-white/[0.05] bg-surface/80 px-3 py-2"
                 >
-                  <span className="font-semibold text-[#FF6436]">{key}</span>
-                  <span className="font-sans text-[11px] text-[#9A9AA4]">{desc}</span>
+                  <span className="font-semibold text-accent">{key}</span>
+                  <span className="font-sans text-[11px] text-muted">{desc}</span>
                 </div>
               ))}
             </div>
@@ -460,17 +460,17 @@ export function DashboardPage({
               <button
                 type="button"
                 onClick={() => onNavigate("controls")}
-                className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#1C1C1F] py-2 text-xs font-medium text-[#C4C4CC] transition hover:bg-[#26262A]"
+                className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-white/[0.08] bg-raised py-2 text-xs font-medium text-ink-2 transition hover:bg-raised-2"
               >
-                <Keyboard className="h-3.5 w-3.5 text-[#46C28E]" />
+                <Keyboard className="h-3.5 w-3.5 text-ok" />
                 Editar controls.ini
               </button>
               <button
                 type="button"
                 onClick={() => onNavigate("settings")}
-                className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#1C1C1F] py-2 text-xs font-medium text-[#C4C4CC] transition hover:bg-[#26262A]"
+                className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-white/[0.08] bg-raised py-2 text-xs font-medium text-ink-2 transition hover:bg-raised-2"
               >
-                <Gamepad2 className="h-3.5 w-3.5 text-[#E5A93D]" />
+                <Gamepad2 className="h-3.5 w-3.5 text-warn" />
                 Ajustes de Vídeo
               </button>
             </div>

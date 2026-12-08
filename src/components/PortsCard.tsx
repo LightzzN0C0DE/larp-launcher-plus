@@ -81,7 +81,7 @@ export function PortsCard({
     <SectionCard title={t("ports.title")} subtitle={t("ports.subtitle")}>
       <div className="space-y-2">
         {ports !== null && ports.length === 0 && (
-          <p className="rounded-lg border border-[#E5A93D]/30 bg-[#E5A93D]/10 px-3 py-2 text-[12.5px] text-[#E5A93D]">
+          <p className="rounded-lg border border-warn/30 bg-warn/10 px-3 py-2 text-[12.5px] text-warn">
             {t("ports.none")}
           </p>
         )}
@@ -89,12 +89,12 @@ export function PortsCard({
           <div
             key={p.dir}
             className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 ${
-              p.active ? "border-[#46C28E]/45 bg-[#46C28E]/[0.06]" : "border-white/[0.07] bg-[#161618]"
+              p.active ? "border-ok/45 bg-ok/[0.06]" : "border-white/[0.07] bg-surface"
             }`}
           >
             <div className="min-w-0 space-y-0.5">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono text-[12.5px] font-semibold text-[#EDEDEF]">{p.version}</span>
+                <span className="font-mono text-[12.5px] font-semibold text-ink">{p.version}</span>
                 {p.channel && <StatusPill tone="neutral">{p.channel}</StatusPill>}
                 {p.active && (
                   <StatusPill tone="ok">
@@ -104,7 +104,7 @@ export function PortsCard({
                 )}
                 {!p.saved && !p.active && <StatusPill tone="info">{t("ports.found")}</StatusPill>}
               </div>
-              <div className="truncate font-mono text-[11px] text-[#84848E]" title={p.dir}>
+              <div className="truncate font-mono text-[11px] text-muted-2" title={p.dir}>
                 {p.dir}
               </div>
             </div>
@@ -112,7 +112,7 @@ export function PortsCard({
               <button
                 type="button"
                 onClick={() => api.openPath(p.dir, false)}
-                className="rounded-lg border border-white/[0.08] p-1.5 text-[#9A9AA4] hover:text-white"
+                className="rounded-lg border border-white/[0.08] p-1.5 text-muted hover:text-white"
                 title={t("ports.openFolder")}
               >
                 <FolderOpen className="h-3.5 w-3.5" />
@@ -122,7 +122,7 @@ export function PortsCard({
                   type="button"
                   disabled={busy || running}
                   onClick={() => run(() => api.usePort(p.dir), `${t("ports.nowUsing")} ${p.version}`)}
-                  className="rounded-lg bg-[#FF6436] px-3 py-1.5 text-xs font-semibold text-[#1A0D07] hover:bg-[#FF7A52] disabled:opacity-40"
+                  className="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-40"
                 >
                   {t("ports.use")}
                 </button>
@@ -132,7 +132,7 @@ export function PortsCard({
                   type="button"
                   disabled={busy}
                   onClick={() => run(() => api.forgetPort(p.dir))}
-                  className="rounded-lg border border-white/[0.08] p-1.5 text-[#9A9AA4] hover:text-white"
+                  className="rounded-lg border border-white/[0.08] p-1.5 text-muted hover:text-white"
                   title={t("ports.forget")}
                 >
                   <X className="h-3.5 w-3.5" />
@@ -146,25 +146,25 @@ export function PortsCard({
             type="button"
             disabled={busy || running}
             onClick={addFolder}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.12] bg-[#1C1C1F] px-3 py-1.5 text-xs font-medium text-[#EDEDEF] hover:bg-[#26262A] disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.12] bg-raised px-3 py-1.5 text-xs font-medium text-ink hover:bg-raised-2 disabled:opacity-40"
           >
-            <FolderPlus className="h-3.5 w-3.5 text-[#46C28E]" />
+            <FolderPlus className="h-3.5 w-3.5 text-ok" />
             {t("ports.addFolder")}
           </button>
           <button
             type="button"
             disabled={busy || running}
             onClick={fromZip}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.12] bg-[#1C1C1F] px-3 py-1.5 text-xs font-medium text-[#EDEDEF] hover:bg-[#26262A] disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.12] bg-raised px-3 py-1.5 text-xs font-medium text-ink hover:bg-raised-2 disabled:opacity-40"
           >
-            <FileArchive className="h-3.5 w-3.5 text-[#46C28E]" />
+            <FileArchive className="h-3.5 w-3.5 text-ok" />
             {t("ports.fromZip")}
           </button>
           <button
             type="button"
             disabled={busy}
             onClick={scan}
-            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-[#9A9AA4] hover:text-white"
+            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-muted hover:text-white"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${busy ? "animate-spin" : ""}`} />
             {t("ports.rescan")}

@@ -52,7 +52,7 @@ export function PutSaveCard({
           onClick={async () =>
             put(await api.pickFile(t("putSave.pickZip"), [{ name: "Zip", extensions: ["zip"] }]))
           }
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#FF6436] px-4 py-2 text-xs font-semibold text-[#1A0D07] hover:bg-[#FF7A52] disabled:opacity-40"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-40"
         >
           <FileArchive className="h-3.5 w-3.5" />
           {t("putSave.fromZip")}
@@ -61,13 +61,13 @@ export function PutSaveCard({
           type="button"
           disabled={busy}
           onClick={async () => put(await api.pickFolder(t("putSave.pickFolder")))}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.12] bg-[#1C1C1F] px-4 py-2 text-xs font-medium text-[#EDEDEF] hover:bg-[#26262A] disabled:opacity-40"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.12] bg-raised px-4 py-2 text-xs font-medium text-ink hover:bg-raised-2 disabled:opacity-40"
         >
-          <FolderInput className="h-3.5 w-3.5 text-[#46C28E]" />
+          <FolderInput className="h-3.5 w-3.5 text-ok" />
           {t("putSave.fromFolder")}
         </button>
         {busy && (
-          <span className="inline-flex items-center gap-1.5 text-xs text-[#84848E]">
+          <span className="inline-flex items-center gap-1.5 text-xs text-muted-2">
             <Download className="h-3.5 w-3.5 animate-pulse" />
             {t("putSave.working")}
           </span>

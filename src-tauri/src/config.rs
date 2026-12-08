@@ -52,7 +52,37 @@ pub fn detect_larp_dir() -> Option<PathBuf> {
     }
     candidates
         .into_iter()
-        .find(|p| p.join("bin").join("larp.exe").is_file())
+        .find(|p| has_larp(p))
+}
+
+/// The AMD build's name beside `larp.exe` in ports that ship both (the
+/// PowerShell Larp-Launcher and its PGO builds).
+pub const LARP_AMD_EXE: &str = "larp-amd.exe";
+
+/// `dir` holds a larp build: `bin\larp.exe` or `bin\larp-amd.exe`.
+pub fn has_larp(dir: &Path) -> bool {
+    let bin = dir.join("bin");
+    bin.join("larp.exe").is_file() || bin.join(LARP_AMD_EXE).is_file()
+}
+
+/// The exe to run for this GPU vendor: on AMD, `bin\larp-amd.exe` when the
+/// port has it; otherwise `bin\larp.exe` (or the AMD one if it is the only
+/// one). A port with a single `larp.exe` (an AMD-channel build included)
+/// runs as before.
+pub fn larp_exe_for(larp_dir: &Path, vendor: Option<&str>) -> std::path::PathBuf {
+    let bin = larp_dir.join("bin");
+    let main = bin.join("larp.exe");
+    let amd = bin.join(LARP_AMD_EXE);
+    if (vendor == Some("amd") || !main.is_file()) && amd.is_file() {
+        amd
+    } else {
+        main
+    }
+}
+
+/// [`larp_exe_for`] with this PC's main GPU.
+pub fn larp_exe(larp_dir: &Path) -> std::path::PathBuf {
+    larp_exe_for(larp_dir, crate::hardware::primary_gpu_vendor().as_deref())
 }
 
 /// Up to v1.4.9 the VRAM presets wrote a fixed stream budget (1500/2500/3000
@@ -85,7 +115,7 @@ pub fn load_config() -> LauncherConfig {
 
     // Auto-fill Larp dir if empty or missing
     if cfg.larp_dir.trim().is_empty()
-        || !Path::new(&cfg.larp_dir).join("bin").join("larp.exe").is_file()
+        || !has_larp(Path::new(&cfg.larp_dir))
     {
         if let Some(found) = detect_larp_dir() {
             cfg.larp_dir = found.display().to_string();
@@ -182,7 +212,7 @@ pub fn resolve_title_data_dir(cfg: &LauncherConfig) -> PathBuf {
 /// Reads `Larp\BUILD.txt` and checks `bin\larp.exe` & `bin\shader-replace`.
 pub fn read_build_info(larp_dir: &Path) -> BuildInfo {
     let mut info = BuildInfo::default();
-    info.larp_exe_exists = larp_dir.join("bin").join("larp.exe").is_file();
+    info.larp_exe_exists = has_larp(larp_dir);
 
     let shader_dir = larp_dir.join("bin").join("shader-replace");
     if let Ok(rd) = fs::read_dir(&shader_dir) {
@@ -247,6 +277,24 @@ pub fn read_build_info(larp_dir: &Path) -> BuildInfo {
 #[cfg(test)]
 mod old_preset_tests {
     use super::*;
+
+    #[test]
+    fn picks_the_amd_exe_only_on_amd_when_present() {
+        let d = std::env::temp_dir().join(format!("larp-amdexe-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&d);
+        fs::create_dir_all(d.join("bin")).unwrap();
+        fs::write(d.join("bin").join("larp.exe"), b"x").unwrap();
+        let name = |v| larp_exe_for(&d, v).file_name().unwrap().to_string_lossy().into_owned();
+        assert_eq!(name(Some("amd")), "larp.exe", "single exe: as before");
+        fs::write(d.join("bin").join(LARP_AMD_EXE), b"x").unwrap();
+        assert_eq!(name(Some("amd")), LARP_AMD_EXE);
+        assert_eq!(name(Some("nvidia")), "larp.exe");
+        assert_eq!(name(None), "larp.exe");
+        fs::remove_file(d.join("bin").join("larp.exe")).unwrap();
+        assert_eq!(name(Some("nvidia")), LARP_AMD_EXE, "only the AMD one");
+        assert!(has_larp(&d));
+        let _ = fs::remove_dir_all(&d);
+    }
 
     #[test]
     fn clears_the_old_preset_budget_once() {

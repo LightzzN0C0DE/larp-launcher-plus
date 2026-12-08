@@ -184,8 +184,8 @@ export function SettingsPage({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="page-title">{t("settings.title")}</h2>
-          <p className="mt-0.5 flex items-center gap-1.5 text-xs text-[#9A9AA4]">
-            <Info className="h-3.5 w-3.5 shrink-0 text-[#46C28E]" />
+          <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
+            <Info className="h-3.5 w-3.5 shrink-0 text-ok" />
             {t("settings.hybridNote")}
           </p>
         </div>
@@ -193,7 +193,7 @@ export function SettingsPage({
           type="button"
           onClick={handleSave}
           disabled={saving}
-          className="inline-flex items-center gap-2 rounded-lg bg-[#FF6436] px-4 py-2 text-xs font-semibold text-[#1A0D07] transition hover:bg-[#FF7A52] disabled:opacity-50"
+          className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-on-accent transition hover:bg-accent-hover disabled:opacity-50"
         >
           <Save className="h-3.5 w-3.5" />
           {saving ? "..." : t("common.save")}
@@ -217,8 +217,8 @@ export function SettingsPage({
             onClick={() => setTab(id)}
             className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
               tab === id
-                ? "bg-[#26262A] text-[#EDEDEF] ring-1 ring-[#FF6436]/45"
-                : "text-[#9A9AA4] hover:bg-white/[0.04] hover:text-[#EDEDEF]"
+                ? "bg-raised-2 text-ink ring-1 ring-accent/45"
+                : "text-muted hover:bg-white/[0.04] hover:text-ink"
             }`}
           >
             {t(key)}
@@ -540,7 +540,7 @@ export function SettingsPage({
                 <button
                   type="button"
                   onClick={applyNvidiaShadowFix}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5A93D]/40 bg-[#E5A93D]/10 px-2.5 py-1.5 text-[11px] font-semibold text-[#E5A93D] hover:bg-[#E5A93D]/20"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-warn/40 bg-warn/10 px-2.5 py-1.5 text-[11px] font-semibold text-warn hover:bg-warn/20"
                 >
                   <Sun className="h-3.5 w-3.5" />
                   {t("settings.nvidiaShadowFix")}
@@ -622,13 +622,13 @@ export function SettingsPage({
                   key={tier}
                   type="button"
                   onClick={() => applyVramPreset(tier)}
-                  className="flex flex-col items-start rounded-xl border border-white/[0.08] bg-[#161618] p-3 text-left transition hover:border-[#46C28E]/50 hover:bg-[#1C1C1F]"
+                  className="flex flex-col items-start rounded-xl border border-white/[0.08] bg-surface p-3 text-left transition hover:border-ok/50 hover:bg-raised"
                 >
-                  <span className="flex items-center gap-1.5 font-display text-xs font-bold text-[#EDEDEF]">
-                    <Sparkles className="h-3.5 w-3.5 text-[#46C28E]" />
+                  <span className="flex items-center gap-1.5 font-display text-xs font-bold text-ink">
+                    <Sparkles className="h-3.5 w-3.5 text-ok" />
                     {title}
                   </span>
-                  <span className="mt-0.5 font-mono text-[11px] text-[#9A9AA4]">{sub}</span>
+                  <span className="mt-0.5 font-mono text-[11px] text-muted">{sub}</span>
                 </button>
               ))}
             </div>
@@ -806,17 +806,17 @@ export function SettingsPage({
               {Object.entries(draftCfg.customEnv).map(([k, v]) => (
                 <div
                   key={k}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-white/[0.06] bg-[#161618] px-3 py-2 font-mono text-xs"
+                  className="flex items-center justify-between gap-2 rounded-lg border border-white/[0.06] bg-surface px-3 py-2 font-mono text-xs"
                 >
                   <span>
-                    <span className="text-[#46C28E]">{k}</span>
-                    <span className="text-[#62626C]"> = </span>
-                    <span className="text-[#EDEDEF]">{v}</span>
+                    <span className="text-ok">{k}</span>
+                    <span className="text-dim"> = </span>
+                    <span className="text-ink">{v}</span>
                   </span>
                   <button
                     type="button"
                     onClick={() => removeCustomEnv(k)}
-                    className="text-[#9A9AA4] hover:text-[#E5484D]"
+                    className="text-muted hover:text-danger"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -840,7 +840,7 @@ export function SettingsPage({
                 <button
                   type="button"
                   onClick={addCustomEnv}
-                  className="inline-flex h-9 items-center gap-1 rounded-lg border border-white/[0.12] bg-[#1C1C1F] px-3 text-xs font-semibold text-white hover:bg-[#26262A]"
+                  className="inline-flex h-9 items-center gap-1 rounded-lg border border-white/[0.12] bg-raised px-3 text-xs font-semibold text-white hover:bg-raised-2"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Adicionar
@@ -1091,7 +1091,7 @@ export function SettingsPage({
             <button
               type="button"
               onClick={handleExport}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#FF6436] px-5 py-2.5 text-xs font-semibold text-[#1A0D07] transition hover:bg-[#FF7A52]"
+              className="inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-xs font-semibold text-on-accent transition hover:bg-accent-hover"
             >
               <Download className="h-4 w-4" />
               {t("settings.exportF10")}
@@ -1099,9 +1099,9 @@ export function SettingsPage({
             <button
               type="button"
               onClick={handleImport}
-              className="inline-flex items-center gap-2 rounded-xl border border-white/[0.12] bg-[#1C1C1F] px-5 py-2.5 text-xs font-semibold text-[#EDEDEF] transition hover:bg-[#26262A]"
+              className="inline-flex items-center gap-2 rounded-xl border border-white/[0.12] bg-raised px-5 py-2.5 text-xs font-semibold text-ink transition hover:bg-raised-2"
             >
-              <Upload className="h-4 w-4 text-[#46C28E]" />
+              <Upload className="h-4 w-4 text-ok" />
               {t("settings.importF10")}
             </button>
           </div>

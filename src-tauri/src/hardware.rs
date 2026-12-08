@@ -40,6 +40,19 @@ fn is_integrated_gpu(name: &str, vram_mb: u64) -> bool {
 /// GPU list without spawning any process: names/driver from WMI
 /// (`Win32_VideoController`, via COM) and true >4 GB VRAM from the display class
 /// key `HardwareInformation.qwMemorySize` in the registry (read-only).
+/// The main GPU's vendor ("nvidia" | "amd" | ...), detected once per run.
+pub fn primary_gpu_vendor() -> Option<String> {
+    static V: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+    V.get_or_init(|| {
+        let gpus = detect_gpus();
+        gpus.iter()
+            .find(|g| !g.is_integrated && (g.vendor == "nvidia" || g.vendor == "amd"))
+            .or_else(|| gpus.iter().max_by_key(|g| g.vram_mb))
+            .map(|g| g.vendor.clone())
+    })
+    .clone()
+}
+
 pub fn detect_gpus() -> Vec<GpuInfo> {
     #[derive(serde::Deserialize)]
     #[serde(rename = "Win32_VideoController")]

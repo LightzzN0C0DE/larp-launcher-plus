@@ -139,7 +139,7 @@ pub fn launch_larp(app: &AppHandle, state: &AppState, preload_only: bool) -> Res
     let mut cfg = state.config.lock().unwrap().clone();
     let larp_dir = PathBuf::from(cfg.larp_dir.trim());
     let game_dir = PathBuf::from(cfg.game_dir.trim());
-    let larp_exe = larp_dir.join("bin").join("larp.exe");
+    let larp_exe = crate::config::larp_exe(&larp_dir);
     let game_exe = game_dir.join("game_scarlett_master.exe");
 
     if !larp_exe.is_file() {
@@ -517,7 +517,8 @@ pub fn launch_larp(app: &AppHandle, state: &AppState, preload_only: bool) -> Res
         rt.started_at = Some(started_at);
         rt.shader_percent = Some(0.0);
         rt.shader_done = false;
-        rt.status_line = format!("PID {pid} iniciado ({})", cfg.console_profile);
+        let which = larp_exe.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        rt.status_line = format!("PID {pid} iniciado ({}, {which})", cfg.console_profile);
         rt.last_exit_code = None;
         rt.log_path = log_path.display().to_string();
         rt.log_lines.clear();
@@ -667,7 +668,7 @@ pub fn stop_larp(state: &AppState) -> Result<()> {
 /// Runs `larp.exe zip-logs` and returns the generated zip path.
 pub fn run_zip_logs(cfg: &LauncherConfig) -> Result<String> {
     let larp_dir = Path::new(cfg.larp_dir.trim());
-    let exe = larp_dir.join("bin").join("larp.exe");
+    let exe = crate::config::larp_exe(larp_dir);
     if !exe.is_file() {
         anyhow::bail!("larp.exe não encontrado em {}", exe.display());
     }

@@ -101,13 +101,13 @@ export function UpdaterPage({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="page-title">{t("updater.title")}</h2>
-          <p className="mt-1 text-[13px] text-[#84848E]">{t("updater.subtitle")}</p>
+          <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-muted-2">{t("updater.subtitle")}</p>
         </div>
         <button
           type="button"
           onClick={onCheckReleases}
           disabled={checking}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#FF6436] px-4 py-2 text-xs font-semibold text-[#1A0D07] hover:bg-[#FF7A52] disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-50"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${checking ? "animate-spin" : ""}`} />
           {t("updater.checkNow")}
@@ -126,23 +126,23 @@ export function UpdaterPage({
               {build.builtUtc && <StatusPill tone="neutral">{build.builtUtc}</StatusPill>}
             </div>
             {build.larpExeExists && build.version === "local" && (
-              <p className="font-sans text-[12.5px] leading-snug text-[#E5A93D]">{t("updater.localBuild")}</p>
+              <p className="font-sans text-[12.5px] leading-snug text-warn">{t("updater.localBuild")}</p>
             )}
             {build.commit && (
-              <div className="text-[11px] text-[#9A9AA4]">
-                Commit: <span className="text-[#C4C4CC]">{build.commit.slice(0, 12)}</span>
+              <div className="text-[11px] text-muted">
+                Commit: <span className="text-ink-2">{build.commit.slice(0, 12)}</span>
               </div>
             )}
             {build.sha256 && (
-              <div className="truncate text-[11px] text-[#9A9AA4]" title={build.sha256}>
-                larp.exe SHA-256: <span className="text-[#C4C4CC]">{build.sha256}</span>
+              <div className="truncate text-[11px] text-muted" title={build.sha256}>
+                larp.exe SHA-256: <span className="text-ink-2">{build.sha256}</span>
               </div>
             )}
           </div>
         </SectionCard>
 
         <SectionCard title={t("updater.channel")} className="lg:col-span-5">
-          <div className="grid grid-cols-3 gap-1.5 rounded-lg bg-[#0E0E10] p-1">
+          <div className="grid grid-cols-3 gap-1.5 rounded-lg bg-bg p-1">
             {(
               [
                 ["auto", "Auto"],
@@ -156,16 +156,16 @@ export function UpdaterPage({
                 onClick={() => onUpdateConfig({ ...config, updateChannel: ch })}
                 className={`rounded-md py-1.5 font-mono text-[11px] font-semibold transition ${
                   config.updateChannel === ch
-                    ? "bg-[#26262A] text-white ring-1 ring-[#46C28E]/45"
-                    : "text-[#84848E] hover:text-[#C4C4CC]"
+                    ? "bg-raised-2 text-white ring-1 ring-ok/45"
+                    : "text-muted-2 hover:text-ink-2"
                 }`}
               >
                 {label}
               </button>
             ))}
           </div>
-          <div className="mt-4 mb-1.5 text-[12px] font-medium text-[#9A9AA4]">{t("updater.source")}</div>
-          <div className="grid grid-cols-2 gap-1 rounded-lg bg-[#0E0E10] p-1 ring-1 ring-white/[0.05]">
+          <div className="mt-4 mb-1.5 text-[12px] font-medium text-muted">{t("updater.source")}</div>
+          <div className="grid grid-cols-2 gap-1 rounded-lg bg-bg p-1 ring-1 ring-white/[0.05]">
             {(["official", "plus"] as const).map((src) => (
               <button
                 key={src}
@@ -173,20 +173,20 @@ export function UpdaterPage({
                 onClick={() => onUpdateConfig({ ...config, larpSource: src })}
                 className={`h-8 rounded-md text-[12.5px] font-medium transition-colors ${
                   config.larpSource === src
-                    ? "bg-[#26262A] text-[#EDEDEF] shadow-sm"
-                    : "text-[#84848E] hover:text-[#EDEDEF]"
+                    ? "bg-raised-2 text-ink shadow-sm"
+                    : "text-muted-2 hover:text-ink"
                 }`}
               >
                 {src === "official" ? t("updater.sourceOfficial") : t("updater.sourcePlus")}
               </button>
             ))}
           </div>
-          <p className="mt-2 text-[12px] leading-snug text-[#84848E]">
+          <p className="mt-2 text-[12px] leading-snug text-muted-2">
             {plus ? t("updater.plusHint") : t("updater.officialHint")}
           </p>
-          <p className="mt-2 text-[11px] text-[#9A9AA4]">
+          <p className="mt-2 text-[11px] text-muted">
             Canal ativo agora:{" "}
-            <span className="font-mono font-semibold text-[#46C28E]">
+            <span className="font-mono font-semibold text-ok">
               {effectiveChannel === "amd" ? "Windows AMD Radeon" : "Windows NVIDIA"}
             </span>
           </p>
@@ -204,12 +204,12 @@ export function UpdaterPage({
       {/* The launcher itself */}
       <SectionCard title={t("launcher.title")} subtitle={t("launcher.subtitle")}>
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="text-[13px] text-[#C4C4CC]">
+          <div className="text-[13px] text-ink-2">
             {launcherUpdate ? (
               <>
                 {t("launcher.available")}{" "}
-                <span className="font-semibold text-[#EDEDEF]">{launcherUpdate.version}</span>{" "}
-                <span className="text-[#84848E]">({t("launcher.current")} v{launcherUpdate.current})</span>
+                <span className="font-semibold text-ink">{launcherUpdate.version}</span>{" "}
+                <span className="text-muted-2">({t("launcher.current")} v{launcherUpdate.current})</span>
               </>
             ) : (
               t("launcher.upToDate")
@@ -220,7 +220,7 @@ export function UpdaterPage({
               <button
                 type="button"
                 onClick={() => api.openExternalUrl(launcherUpdate.notesUrl)}
-                className="h-9 rounded-lg bg-white/[0.07] px-3.5 text-[13px] font-medium text-[#EDEDEF] hover:bg-white/[0.11]"
+                className="h-9 rounded-lg bg-white/[0.07] px-3.5 text-[13px] font-medium text-ink hover:bg-white/[0.11]"
               >
                 {t("launcher.notes")}
               </button>
@@ -243,7 +243,7 @@ export function UpdaterPage({
             onChange={(v) => onUpdateConfig({ ...config, launcherAutoUpdate: v })}
           />
         </div>
-        <div className="mt-4 mb-2 text-[12px] font-medium text-[#9A9AA4]">{t("launcher.versions")}</div>
+        <div className="mt-4 mb-2 text-[12px] font-medium text-muted">{t("launcher.versions")}</div>
         <LauncherReleases />
       </SectionCard>
 
@@ -254,7 +254,7 @@ export function UpdaterPage({
           subtitle={updateProgress.message}
         >
           <div className="space-y-2">
-            <div className="flex items-center justify-between font-mono text-xs text-[#C4C4CC]">
+            <div className="flex items-center justify-between font-mono text-xs text-ink-2">
               <span className="uppercase">{updateProgress.stage}</span>
               <span>
                 {updateProgress.totalBytes > 0
@@ -265,12 +265,12 @@ export function UpdaterPage({
             </div>
             <div className="h-2.5 overflow-hidden rounded-full bg-white/10">
               <div
-                className={`h-full rounded-full transition-all duration-200 ${
+                className={`h-full rounded-full transition-[width] duration-500 ease-out ${
                   updateProgress.stage === "done"
-                    ? "bg-[#46C28E]"
+                    ? "bg-ok"
                     : updateProgress.stage === "error"
-                    ? "bg-[#E5484D]"
-                    : "bg-[#FF6436]"
+                    ? "bg-danger"
+                    : "bar-live bg-accent shadow-[0_0_12px_rgba(255,100,54,0.6)]"
                 }`}
                 style={{ width: `${Math.min(100, Math.max(3, updateProgress.percent))}%` }}
               />
@@ -282,13 +282,13 @@ export function UpdaterPage({
       {/* Releases list */}
       <div className="space-y-3">
         {plusEmpty && (
-          <p className="rounded-lg border border-[#E5A93D]/30 bg-[#E5A93D]/10 px-3 py-2 text-[12.5px] text-[#E5A93D]">
+          <p className="rounded-lg border border-warn/30 bg-warn/10 px-3 py-2 text-[12.5px] text-warn">
             {t("updater.plusNone")}
           </p>
         )}
         {matchingReleases.length === 0 && !checking && (
           <SectionCard title="Nenhuma release listada">
-            <p className="text-xs text-[#9A9AA4]">
+            <p className="text-xs text-muted">
               Clique em "Verificar Releases" para consultar o GitHub (com fallback automático no Codeberg).
             </p>
           </SectionCard>
@@ -320,7 +320,7 @@ export function UpdaterPage({
               <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="font-display text-base font-bold text-[#EDEDEF]">
+                    <h3 className="font-display text-base font-bold text-ink">
                       {rel.name || rel.tagName}
                     </h3>
                     <StatusPill tone={idx === 0 ? "ok" : "neutral"}>{rel.tagName}</StatusPill>
@@ -335,7 +335,7 @@ export function UpdaterPage({
                     </StatusPill>
                     <StatusPill tone="neutral">{rel.source}</StatusPill>
                   </div>
-                  <div className="font-mono text-[11px] text-[#84848E]">
+                  <div className="font-mono text-[11px] text-muted-2">
                     Publicado em {rel.publishedAt.replace("T", " ").replace("Z", " UTC")}
                   </div>
                 </div>
@@ -346,7 +346,7 @@ export function UpdaterPage({
                       type="button"
                       disabled={isInstalling || processStatus.running}
                       onClick={() => onInstallAsset(updateAsset)}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#FF6436] px-3.5 py-2 text-xs font-semibold text-[#1A0D07] hover:bg-[#FF7A52] disabled:opacity-40"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3.5 py-2 text-xs font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-40"
                     >
                       <DownloadCloud className="h-3.5 w-3.5" />
                       {t("updater.installUpdate")} ({formatBytes(updateAsset.sizeBytes)})
@@ -357,9 +357,9 @@ export function UpdaterPage({
                       type="button"
                       disabled={isInstalling || processStatus.running}
                       onClick={() => onInstallAsset(fullAsset)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.12] bg-[#1C1C1F] px-3 py-2 text-xs font-medium text-[#EDEDEF] hover:bg-[#26262A] disabled:opacity-40"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.12] bg-raised px-3 py-2 text-xs font-medium text-ink hover:bg-raised-2 disabled:opacity-40"
                     >
-                      <Package className="h-3.5 w-3.5 text-[#46C28E]" />
+                      <Package className="h-3.5 w-3.5 text-ok" />
                       {build.larpExeExists ? t("updater.fullOver") : "FULL"} ({formatBytes(fullAsset.sizeBytes)})
                     </button>
                   )}
@@ -370,8 +370,8 @@ export function UpdaterPage({
                       onClick={() => onInstallNewPort(fullAsset, rel.tagName)}
                       className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold disabled:opacity-40 ${
                         build.larpExeExists
-                          ? "border border-[#46C28E]/40 bg-[#46C28E]/10 text-[#46C28E] hover:bg-[#46C28E]/20"
-                          : "bg-[#FF6436] text-[#1A0D07] hover:bg-[#FF7A52]"
+                          ? "border border-ok/40 bg-ok/10 text-ok hover:bg-ok/20"
+                          : "bg-accent text-on-accent hover:bg-accent-hover"
                       }`}
                     >
                       <DownloadCloud className="h-3.5 w-3.5" />
@@ -381,7 +381,7 @@ export function UpdaterPage({
                   <button
                     type="button"
                     onClick={() => api.openExternalUrl(rel.htmlUrl)}
-                    className="rounded-lg border border-white/[0.08] p-2 text-[#9A9AA4] hover:text-white"
+                    className="rounded-lg border border-white/[0.08] p-2 text-muted hover:text-white"
                     title="Abrir release no navegador"
                   >
                     <ExternalLink className="h-3.5 w-3.5" />
@@ -390,15 +390,15 @@ export function UpdaterPage({
               </div>
 
               {rel.shaderCacheImpact === "FULL" && (
-                <div className="mt-3 flex items-center gap-2 rounded-lg border border-[#E5A93D]/30 bg-[#E5A93D]/10 px-3 py-2 text-xs text-[#E5A93D]">
+                <div className="mt-3 flex items-center gap-2 rounded-lg border border-warn/30 bg-warn/10 px-3 py-2 text-xs text-warn">
                   <AlertTriangle className="h-4 w-4 shrink-0" />
                   Shader Cache Impact: FULL — a primeira execução após atualizar recompilará os shaders (os saves permanecem seguros).
                 </div>
               )}
 
               {(updateAsset?.sha256 || fullAsset?.sha256) && (
-                <div className="mt-2.5 flex items-center gap-1.5 font-mono text-[10.5px] text-[#84848E]">
-                  <ShieldCheck className="h-3.5 w-3.5 text-[#46C28E]" />
+                <div className="mt-2.5 flex items-center gap-1.5 font-mono text-[10.5px] text-muted-2">
+                  <ShieldCheck className="h-3.5 w-3.5 text-ok" />
                   Verificação automática de SHA-256 disponível para este pacote.
                 </div>
               )}
@@ -407,12 +407,12 @@ export function UpdaterPage({
                 <button
                   type="button"
                   onClick={() => setExpandedTag(expanded ? null : rel.tagName)}
-                  className="text-xs font-medium text-[#46C28E] hover:underline"
+                  className="text-xs font-medium text-ok hover:underline"
                 >
                   {expanded ? "Ocultar notas da versão" : "Ver notas da versão"}
                 </button>
                 {expanded && (
-                  <pre className="mt-2 max-h-60 overflow-y-auto whitespace-pre-wrap rounded-lg border border-white/[0.06] bg-[#0E0E10] p-3 font-sans text-xs leading-relaxed text-[#C4C4CC]">
+                  <pre className="mt-2 max-h-60 overflow-y-auto whitespace-pre-wrap rounded-lg border border-white/[0.06] bg-bg p-3 font-sans text-xs leading-relaxed text-ink-2">
                     {rel.body}
                   </pre>
                 )}

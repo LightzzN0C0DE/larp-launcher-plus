@@ -34,7 +34,7 @@ pub fn default_ports_root() -> PathBuf {
 pub fn larp_root_in(dir: &Path) -> Option<PathBuf> {
     [dir.to_path_buf(), dir.join("Larp")]
         .into_iter()
-        .find(|d| d.join("bin").join("larp.exe").is_file())
+        .find(|d| crate::config::has_larp(d))
 }
 
 fn children(dir: &Path, limit: usize) -> Vec<PathBuf> {

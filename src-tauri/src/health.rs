@@ -61,7 +61,7 @@ pub fn evaluate_health(cfg: &LauncherConfig, hw: &HardwareInfo) -> HealthReport 
     let mut ready = true;
 
     let larp_dir = Path::new(cfg.larp_dir.trim());
-    let larp_exe = larp_dir.join("bin").join("larp.exe");
+    let larp_exe = crate::config::larp_exe(larp_dir);
     let shader_replace = larp_dir.join("bin").join("shader-replace");
 
     // 1. Larp runtime check
@@ -215,7 +215,8 @@ pub fn evaluate_health(cfg: &LauncherConfig, hw: &HardwareInfo) -> HealthReport 
 
     if is_amd {
         let build = crate::config::read_build_info(larp_dir);
-        if build.channel != "amd" {
+        let has_amd_exe = larp_dir.join("bin").join(crate::config::LARP_AMD_EXE).is_file();
+        if build.channel != "amd" && !has_amd_exe {
             items.push(HealthCheckItem {
                 id: "amd_channel".into(),
                 status: "warn".into(),

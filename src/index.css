@@ -3,28 +3,64 @@
 @import "@fontsource-variable/geist-mono";
 
 /*
- * "Graphite" theme.
- * One type family (Geist), neutral surfaces, one warm accent used only for the
- * primary action and the active state. No glow, no gradient text, no blur.
- * Performance: everything is static; the hero art is painted once.
+ * "Ember" theme (v1.5): near-black warm neutrals, one orange accent for the
+ * primary action, the active state and soft glows. Every color, radius and
+ * duration comes from the tokens below; components never hardcode them.
+ * Motion is short (90-320 ms), eased, and off with prefers-reduced-motion.
  */
+@theme {
+  --color-bg: #0A0A0B;
+  --color-bg-content: #0D0D0E;
+  --color-surface: #141415;
+  --color-raised: #1B1B1D;
+  --color-raised-2: #252528;
+  --color-edge: #38383C;
+  --color-ink: #F4F3EE;
+  --color-ink-2: #CFCEC8;
+  --color-muted: #9B9A95;
+  --color-muted-2: #85847F;
+  --color-dim: #5F5E5A;
+  --color-accent: #FF6436;
+  --color-accent-hover: #FF7A52;
+  --color-on-accent: #1A0D07;
+  --color-accent-soft: #F5D0C5;
+  --color-ok: #46C28E;
+  --color-warn: #E5A93D;
+  --color-danger: #E5484D;
+  --color-danger-ink: #F07A7D;
+  --color-danger-soft: #F4C9CA;
+}
+
 :root {
-  --bg: #0E0E10;
-  --bg-content: #111113;
-  --surface: #161618;
-  --raised: #1C1C1F;
-  --raised-2: #26262A;
+  --bg: var(--color-bg);
+  --bg-content: var(--color-bg-content);
+  --surface: var(--color-surface);
+  --raised: var(--color-raised);
+  --raised-2: var(--color-raised-2);
   --line: rgba(255, 255, 255, 0.07);
-  --line-strong: rgba(255, 255, 255, 0.13);
-  --ink: #EDEDEF;
-  --ink-2: #C4C4CC;
-  --muted: #9A9AA4;
-  --dim: #62626C;
-  --accent: #FF6436;
-  --accent-hover: #FF7A52;
-  --ok: #46C28E;
-  --warn: #E5A93D;
-  --danger: #E5484D;
+  --line-strong: rgba(255, 255, 255, 0.14);
+  --ink: var(--color-ink);
+  --ink-2: var(--color-ink-2);
+  --muted: var(--color-muted);
+  --dim: var(--color-dim);
+  --accent: var(--color-accent);
+  --accent-hover: var(--color-accent-hover);
+  --accent-glow: rgba(255, 100, 54, 0.35);
+  --ok: var(--color-ok);
+  --warn: var(--color-warn);
+  --danger: var(--color-danger);
+
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 18px;
+
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-io: cubic-bezier(0.65, 0, 0.35, 1);
+  --m-press: 90ms;
+  --m-in: 150ms;
+  --m-panel: 220ms;
+  --m-page: 320ms;
 }
 
 @layer base {
@@ -62,12 +98,6 @@
   ::selection { background: rgba(255, 100, 54, 0.35); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    transition: none !important;
-    animation: none !important;
-  }
-}
 
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
@@ -79,26 +109,134 @@
 }
 ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.18); background-clip: padding-box; }
 
-/* Page header: plain, tight, no effects. */
+/* ───────────────────────── Motion ───────────────────────── */
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes pop {
+  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes slide-in {
+  from { opacity: 0; transform: translateX(24px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes sheen {
+  from { transform: translateX(-120%) skewX(-20deg); }
+  to { transform: translateX(260%) skewX(-20deg); }
+}
+@keyframes breathe {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 100, 54, 0), 0 10px 30px -12px var(--accent-glow); }
+  50% { box-shadow: 0 0 0 6px rgba(255, 100, 54, 0.10), 0 14px 40px -10px var(--accent-glow); }
+}
+@keyframes drift {
+  0% { background-position: 0% 0%, 100% 100%, 0 0; }
+  50% { background-position: 8% 4%, 92% 96%, 0 0; }
+  100% { background-position: 0% 0%, 100% 100%, 0 0; }
+}
+@keyframes shimmer {
+  from { background-position: -200% 0; }
+  to { background-position: 200% 0; }
+}
+@keyframes stripes {
+  from { background-position: 0 0; }
+  to { background-position: 28px 0; }
+}
+@keyframes ping-dot {
+  0% { box-shadow: 0 0 0 0 rgba(255, 100, 54, 0.55); }
+  100% { box-shadow: 0 0 0 7px rgba(255, 100, 54, 0); }
+}
+
+/* Each page enters once; its blocks follow in a short cascade. */
+.page { animation: rise var(--m-page) var(--ease-enter) both; }
+.page > * > * { animation: rise var(--m-page) var(--ease-enter) both; }
+.page > * > *:nth-child(1) { animation-delay: 30ms; }
+.page > * > *:nth-child(2) { animation-delay: 70ms; }
+.page > * > *:nth-child(3) { animation-delay: 110ms; }
+.page > * > *:nth-child(4) { animation-delay: 150ms; }
+.page > * > *:nth-child(5) { animation-delay: 190ms; }
+.page > * > *:nth-child(6) { animation-delay: 230ms; }
+.page > * > *:nth-child(n+7) { animation-delay: 260ms; }
+
+.anim-fade { animation: fade var(--m-panel) var(--ease) both; }
+.anim-pop { animation: pop var(--m-panel) var(--ease-enter) both; }
+.anim-slide-in { animation: slide-in 260ms var(--ease-enter) both; }
+
+/* Loading placeholder. */
+.skeleton {
+  border-radius: var(--r-sm);
+  background: linear-gradient(90deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.09) 50%, rgba(255,255,255,0.04) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+/* Progress that is still moving. */
+.bar-live {
+  background-image: repeating-linear-gradient(-45deg, rgba(255,255,255,0.16) 0 7px, transparent 7px 14px);
+  background-size: 28px 100%;
+  animation: stripes 0.9s linear infinite;
+}
+
+/* Every button gives under the finger. */
+button { transition-property: color, background-color, border-color, box-shadow, opacity, transform; transition-duration: var(--m-in); transition-timing-function: var(--ease); }
+button:not(:disabled):active { transform: scale(0.97); transition-duration: var(--m-press); }
+
+/* ───────────────────────── Surfaces ───────────────────────── */
+
+/* The stage behind the pages: a faint warm light from the top right. */
+.stage {
+  background:
+    radial-gradient(900px 520px at 100% -10%, rgba(255, 100, 54, 0.07), transparent 60%),
+    radial-gradient(700px 500px at -10% 110%, rgba(255, 160, 90, 0.035), transparent 60%),
+    var(--bg-content);
+}
+
+/* Page header. */
 .page-title {
-  font-size: 22px;
-  line-height: 1.2;
-  font-weight: 600;
-  letter-spacing: -0.022em;
+  font-size: 30px;
+  line-height: 1.1;
+  font-weight: 500;
+  letter-spacing: -0.035em;
   color: var(--ink);
 }
 
+/* Cards: hairline border, a light that follows the pointer, lift on hover. */
+.panel-card {
+  position: relative;
+  background:
+    radial-gradient(420px circle at var(--mx, 50%) var(--my, -200px), rgba(255, 100, 54, 0.07), transparent 45%),
+    linear-gradient(180deg, rgba(255,255,255,0.025), rgba(255,255,255,0) 40%),
+    var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: 0 1px 0 rgba(255,255,255,0.04) inset, 0 12px 32px -24px rgba(0,0,0,0.8);
+  transition: border-color var(--m-panel) var(--ease), box-shadow var(--m-panel) var(--ease), transform var(--m-panel) var(--ease);
+}
+.panel-card:hover {
+  border-color: var(--line-strong);
+  box-shadow: 0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9), 0 0 0 1px rgba(255, 100, 54, 0.05);
+}
+
 /* Play page banner. Original abstract art: dusk sky, horizon glow and a
-   skyline silhouette (inline SVG). No game assets. Painted once. */
+   skyline silhouette (inline SVG). No game assets. The sky drifts slowly. */
 .hero {
   position: relative;
   overflow: hidden;
-  border-radius: 14px;
+  border-radius: 22px;
   border: 1px solid var(--line);
   background:
-    radial-gradient(120% 70% at 78% 108%, rgba(255, 112, 64, 0.34) 0%, rgba(255, 112, 64, 0) 60%),
-    radial-gradient(80% 60% at 92% 100%, rgba(255, 184, 108, 0.18) 0%, rgba(255, 184, 108, 0) 60%),
-    linear-gradient(180deg, #121521 0%, #1A1726 46%, #2A1C25 78%, #3A2122 100%);
+    radial-gradient(120% 70% at 78% 108%, rgba(255, 112, 64, 0.38) 0%, rgba(255, 112, 64, 0) 60%),
+    radial-gradient(80% 60% at 92% 100%, rgba(255, 184, 108, 0.20) 0%, rgba(255, 184, 108, 0) 60%),
+    linear-gradient(180deg, #11131C 0%, #191624 46%, #2A1B23 78%, #3A2020 100%);
+  background-size: 130% 130%, 130% 130%, 100% 100%;
+  animation: drift 18s var(--ease-io) infinite;
+  box-shadow: 0 30px 80px -40px rgba(255, 100, 54, 0.35);
 }
 
 .hero::before {
@@ -108,8 +246,8 @@
   inset: auto 0 0 0;
   height: 40%;
   pointer-events: none;
-  opacity: 0.8;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 200' preserveAspectRatio='none'%3E%3Cpath fill='%230E0E10' d='M0 200V150h40v-22h26v34h30V118h22v-20h18v52h34v-40h28v60h20V96h16V70h22v26h14v70h30v-50h40v74h24v-92h18v-30h10v30h18v104h36v-60h28v34h22V88h30v-24h12v24h20v108h34v-72h30v46h26V112h20V80h16v32h18v94h30v-58h44v40h24V100h22v-18h14v18h18v100h30v-48h36v34h28V122h26v58h30v-78h20v-26h12v26h18v94h34v-52h40v40h26v-62h24v66h40v-36h30v42h24v-28h32v34z'/%3E%3C/svg%3E") bottom / 100% 100% no-repeat;
+  opacity: 0.85;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 200' preserveAspectRatio='none'%3E%3Cpath fill='%230A0A0B' d='M0 200V150h40v-22h26v34h30V118h22v-20h18v52h34v-40h28v60h20V96h16V70h22v26h14v70h30v-50h40v74h24v-92h18v-30h10v30h18v104h36v-60h28v34h22V88h30v-24h12v24h20v108h34v-72h30v46h26V112h20V80h16v32h18v94h30v-58h44v40h24V100h22v-18h14v18h18v100h30v-48h36v34h28V122h26v58h30v-78h20v-26h12v26h18v94h34v-52h40v40h26v-62h24v66h40v-36h30v42h24v-28h32v34z'/%3E%3C/svg%3E") bottom / 100% 100% no-repeat;
 }
 
 .hero::after {
@@ -118,57 +256,102 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(90deg, rgba(14, 14, 16, 0.72) 0%, rgba(14, 14, 16, 0.25) 55%, rgba(14, 14, 16, 0) 100%);
+  background: linear-gradient(90deg, rgba(10, 10, 11, 0.78) 0%, rgba(10, 10, 11, 0.28) 55%, rgba(10, 10, 11, 0) 100%);
 }
 
 .hero > * { position: relative; z-index: 1; }
 
-/* Primary action. Solid accent, quiet depth, clear focus ring. */
+/* Primary action: solid accent, a glow that breathes when ready, a sheen
+   that crosses on hover. */
 .btn-play {
-  background: var(--accent);
-  color: #1A0D07;
-  font-weight: 600;
-  letter-spacing: -0.005em;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 1px 2px rgba(0, 0, 0, 0.4);
-  transition: background-color 120ms ease, transform 120ms ease;
-}
-.btn-play:hover:not(:disabled) { background: var(--accent-hover); }
-.btn-play:active:not(:disabled) { transform: translateY(1px); }
-.btn-play:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-.btn-play:disabled { opacity: 0.4; cursor: not-allowed; }
-
-/* Cards. */
-.panel-card {
   position: relative;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 12px;
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(180deg, #FF7447 0%, var(--accent) 100%);
+  color: var(--color-on-accent);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 10px 30px -12px var(--accent-glow);
+  transition: filter var(--m-in) var(--ease), transform var(--m-in) var(--ease), box-shadow var(--m-panel) var(--ease);
 }
+.btn-play::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  z-index: -1;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.35), transparent);
+  transform: translateX(-120%) skewX(-20deg);
+  pointer-events: none;
+}
+.btn-play:hover:not(:disabled) { filter: brightness(1.06); transform: translateY(-1px); box-shadow: inset 0 1px 0 rgba(255,255,255,0.3), 0 16px 40px -12px var(--accent-glow); }
+.btn-play:hover:not(:disabled)::after { animation: sheen 900ms var(--ease) both; }
+.btn-play:active:not(:disabled) { transform: translateY(0) scale(0.98); }
+.btn-play:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.btn-play:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+.btn-play.is-ready:not(:disabled) { animation: breathe 2.8s var(--ease-io) infinite; }
 
 .field-control {
-  background: #121214;
+  background: #0F0F10;
   border: 1px solid var(--line);
   color: var(--ink);
-  border-radius: 8px;
-  transition: border-color 120ms ease, box-shadow 120ms ease;
+  border-radius: var(--r-sm);
+  transition: border-color var(--m-in) var(--ease), box-shadow var(--m-in) var(--ease), background-color var(--m-in) var(--ease);
 }
-.field-control:hover { border-color: var(--line-strong); }
+.field-control:hover { border-color: var(--line-strong); background-color: #121213; }
 .field-control:focus {
   outline: none;
   border-color: rgba(255, 100, 54, 0.7);
-  box-shadow: 0 0 0 3px rgba(255, 100, 54, 0.16);
+  box-shadow: 0 0 0 4px rgba(255, 100, 54, 0.14);
 }
 
-/* Sidebar navigation. */
-.nav-item-active {
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--ink);
+/* Sidebar. */
+.sidebar {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0) 30%),
+    var(--bg);
 }
+.nav-item-active { color: var(--ink); }
 .nav-item-active svg { color: var(--accent); }
+.nav-indicator {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.055);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.05);
+  transition: transform 300ms var(--ease-enter), opacity var(--m-in) var(--ease);
+  pointer-events: none;
+}
+.nav-indicator::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--accent);
+  box-shadow: 0 0 12px var(--accent-glow);
+}
 
-.live-dot { box-shadow: 0 0 0 3px rgba(255, 100, 54, 0.18); }
+.live-dot { animation: ping-dot 1.4s var(--ease) infinite; }
 
 .brand-mark {
-  background: var(--accent);
-  color: #1A0D07;
+  background: linear-gradient(135deg, #FF8A5C 0%, var(--accent) 55%, #E04A1E 100%);
+  color: var(--color-on-accent);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.3), 0 6px 18px -6px var(--accent-glow);
+}
+
+/* Dialogs. */
+.backdrop { animation: fade var(--m-panel) var(--ease) both; }
+.dialog { animation: pop 260ms var(--ease-enter) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition: none !important;
+    animation: none !important;
+  }
 }

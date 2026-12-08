@@ -562,15 +562,19 @@ Pré-compilar agora? O larp compila os pipelines e fecha sozinho; ` +
 
   if (!config || !nativeSettings || !controls) {
     return (
-      <div className="flex h-screen items-center justify-center bg-[#0E0E10] font-mono text-xs text-[#9A9AA4]">
-        Inicializando LARP Launcher...
+      <div className="flex h-screen flex-col items-center justify-center gap-5 bg-bg">
+        <div className="brand-mark anim-pop flex h-12 w-12 items-center justify-center rounded-2xl text-[20px] font-bold">
+          L
+        </div>
+        <div className="skeleton h-1.5 w-40" />
+        <div className="anim-fade font-mono text-[11px] text-dim">LARP Launcher Plus</div>
       </div>
     );
   }
 
   return (
     <I18nProvider lang={config.uiLanguage} setLang={handleSetLang}>
-      <div className="flex h-screen w-screen overflow-hidden bg-[#0E0E10] text-[#EDEDEF]">
+      <div className="flex h-screen w-screen overflow-hidden bg-bg text-ink">
         <Sidebar
           active={page}
           onSelect={setPage}
@@ -580,8 +584,8 @@ Pré-compilar agora? O larp compila os pipelines e fecha sozinho; ` +
           healthErrors={healthErrors}
         />
 
-        <main ref={mainRef} className="flex-1 overflow-y-auto bg-[#111113] px-7 py-6 lg:px-9 lg:py-8">
-          <div className="mx-auto max-w-[1160px]">
+        <main ref={mainRef} className="stage flex-1 overflow-y-auto px-7 py-6 lg:px-10 lg:py-9">
+          <div key={page} className="page mx-auto max-w-[1160px]">
             {page === "dashboard" && (
               <DashboardPage
                 config={config}
